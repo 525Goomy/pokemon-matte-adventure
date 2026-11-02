@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: pokemon-matte-adventure
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./public
+    autoDeploy: true
