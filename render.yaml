@@ -1,7 +1,8 @@
 services:
   - type: web
     name: pokemon-matte-adventure
-    runtime: static
-    buildCommand: ""
-    staticPublishPath: ./public
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
     autoDeploy: true
