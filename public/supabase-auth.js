@@ -4,10 +4,11 @@
     if (typeof window.pushEvent === 'function') window.pushEvent(text, type);
     else window.alert(text);
   };
-  const roleFor = (user) => {
-    const role = user && user.app_metadata && user.app_metadata.role;
-    return role === 'owner' || role === 'admin' ? role : 'player';
-  };
+
+  const normalizeUsername = (value = '') =>
+    String(value).trim().replace(/\s+/g, ' ').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 24) || '';
+
+  const hiddenEmailFor = (username) => `${normalizeUsername(username).toLowerCase()}@pokemonmatte.local`;
 
   function replaceButton(id, handler) {
     const oldButton = byId(id);
@@ -19,121 +20,115 @@
 
   try {
     const configResponse = await fetch('/api/config', { cache: 'no-store' });
-    if (!configResponse.ok) throw new Error('Render-kunde inte läsa konfigurationen.');
+    if (!configResponse.ok) throw new Error('Render kunde inte läsa Supabase-konfigurationen.');
     const config = await configResponse.json();
     if (!config.supabaseUrl || !config.supabaseKey) {
       throw new Error('Supabase saknar konfiguration. Kontrollera SUPABASE_URL och SUPABASE_ANON_KEY i Render.');
     }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-      throw new Error('Supabase-biblioteket kunde inte laddas. Kontrollera internetanslutningen och försök igen.');
+      throw new Error('Supabase-biblioteket kunde inte laddas.');
     }
 
     const client = window.supabase.createClient(config.supabaseUrl, config.supabaseKey);
     let authUser = null;
     let authRole = 'player';
+
     const usernameInput = byId('username');
     const passwordInput = byId('password');
     if (usernameInput) {
-      usernameInput.type = 'email';
-      usernameInput.autocomplete = 'email';
-      usernameInput.placeholder = 'E-postadress';
-      usernameInput.removeAttribute('maxlength');
+      usernameInput.type = 'text';
+      usernameInput.autocomplete = 'username';
+      usernameInput.placeholder = 'Tränarnamn';
+      usernameInput.setAttribute('maxlength', '24');
     }
     if (passwordInput) {
       passwordInput.autocomplete = 'current-password';
-      passwordInput.removeAttribute('maxlength');
+      passwordInput.setAttribute('maxlength', '50');
     }
 
-    // Roles are taken only from Supabase app_metadata, which users cannot edit
-    // through the public client. Never trust a role stored in localStorage.
-    window.getPlayerSave = function getPlayerSaveWithoutSecrets() {
-      return {
-        score: window.score,
-        level: window.level,
-        streak: window.streak,
-        caught: window.caught,
-        qCount: window.qCount,
-        coins: window.coins,
-        money: window.money,
-        playSeconds: window.playSeconds,
-        mode: window.mode,
-        inventory: window.inventory || {},
-        shinyInventory: window.shinyInventory || {},
-        wins: 0,
-        losses: 0,
-        username: authUser ? authUser.email : null,
-        currentRole: authRole
-      };
-    };
-
-    window.saveProgress = function saveProgressToSupabase() {
-      if (!authUser) return;
-      const save = window.getPlayerSave();
-      localStorage.setItem('pokemon_matte_adventure_save_v2', JSON.stringify(save));
-      if (typeof window.updateLeaderboardFromCurrent === 'function') window.updateLeaderboardFromCurrent();
-      if (typeof window.updateStats === 'function') window.updateStats();
-      if (typeof window.renderInventory === 'function') window.renderInventory();
-
-      client.from('game_saves').upsert({
-        user_id: authUser.id,
-        game_data: save,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' }).then(({ error }) => {
-        if (error) console.error('Kunde inte spara speldata i Supabase:', error.message);
-      });
-    };
-
-    async function enterGame(user) {
-      authUser = user;
-      authRole = roleFor(user);
+    async function getProfile(userId) {
       const { data, error } = await client
-        .from('game_saves')
-        .select('game_data')
-        .eq('user_id', user.id)
+        .from('profiles')
+        .select('role, username')
+        .eq('id', userId)
         .maybeSingle();
-      if (error) throw error;
 
-      if (data && data.game_data) {
-        const save = { ...data.game_data, username: user.email, currentRole: authRole };
-        delete save.password;
-        localStorage.setItem('pokemon_matte_adventure_save_v2', JSON.stringify(save));
-      } else {
-        localStorage.removeItem('pokemon_matte_adventure_save_v2');
+      if (error) {
+        console.error('Kunde inte läsa profil från Supabase:', error.message);
+        return null;
       }
+      return data;
+    }
+
+    async function ensureProfile(user, username) {
+      const clean = normalizeUsername(username);
+      if (!clean) return null;
+
+      const { data, error } = await client
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          username: clean,
+          role: 'player',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+      if (error) {
+        console.error('Kunde inte skapa/uppdatera profil:', error.message);
+        return null;
+      }
+      return data && data[0] ? data[0] : null;
+    }
+
+    async function applySignedInUser(user) {
+      authUser = user;
+      const profile = await getProfile(user.id);
+      authRole = profile && ['player', 'admin', 'owner'].includes(profile.role) ? profile.role : 'player';
+
+      const displayName = profile && profile.username ? profile.username : normalizeUsername((usernameInput && usernameInput.value) || '');
 
       if (typeof window.loadProgress === 'function') window.loadProgress();
-      if (typeof window.loginUser === 'function') window.loginUser(user.email, '', authRole);
+      if (typeof window.loginUser === 'function') window.loginUser(displayName, '', authRole);
+
       const toggle = byId('adminToggle');
-      if (toggle) toggle.style.display = authRole === 'admin' || authRole === 'owner' ? 'inline-block' : 'none';
-      message(`Inloggad som ${user.email}${authRole === 'player' ? '' : ` (${authRole})`}. Speldata sparas i Supabase.`, 'good');
+      if (toggle) {
+        toggle.style.display = authRole === 'admin' || authRole === 'owner' ? 'inline-block' : 'none';
+      }
+
+      message(`Inloggad som ${displayName}${authRole === 'player' ? '' : ` (${authRole})`}.`, 'good');
     }
 
     replaceButton('createAccount', async () => {
-      const email = (usernameInput && usernameInput.value || '').trim().toLowerCase();
-      const password = passwordInput && passwordInput.value || '';
-      if (!email || !email.includes('@') || !password || password.length < 6) {
-        return window.alert('Ange en giltig e-postadress och ett lösenord på minst 6 tecken.');
-      }
+      const username = normalizeUsername((usernameInput && usernameInput.value) || '');
+      const password = (passwordInput && passwordInput.value) || '';
+      if (!username) return window.alert('Skriv in ett tränarnamn.');
+      if (password.length < 6) return window.alert('Lösenordet måste vara minst 6 tecken.');
+
+      const email = hiddenEmailFor(username);
       const { data, error } = await client.auth.signUp({ email, password });
       if (error) return window.alert(`Kunde inte skapa konto: ${error.message}`);
+
+      if (data.user) {
+        await ensureProfile(data.user, username);
+      }
+
       if (data.session && data.user) {
-        try { await enterGame(data.user); } catch (saveError) {
-          window.alert(`Kontot skapades, men speldata kunde inte hämtas. Kontrollera att tabellen game_saves finns och att RLS är aktiverat. ${saveError.message}`);
-        }
+        await applySignedInUser(data.user);
       } else {
         window.alert('Kontot skapades. Bekräfta e-postadressen via länken från Supabase och logga sedan in.');
       }
     });
 
     replaceButton('loginAccount', async () => {
-      const email = (usernameInput && usernameInput.value || '').trim().toLowerCase();
-      const password = passwordInput && passwordInput.value || '';
-      if (!email || !password) return window.alert('Skriv in e-postadress och lösenord.');
+      const username = normalizeUsername((usernameInput && usernameInput.value) || '');
+      const password = (passwordInput && passwordInput.value) || '';
+      if (!username || !password) return window.alert('Skriv in tränarnamn och lösenord.');
+
+      const email = hiddenEmailFor(username);
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) return window.alert(`Kunde inte logga in: ${error.message}`);
-      try { await enterGame(data.user); } catch (saveError) {
-        window.alert(`Inloggningen lyckades, men speldata kunde inte hämtas. Kontrollera att tabellen game_saves finns och att RLS är aktiverat. ${saveError.message}`);
-      }
+
+      await applySignedInUser(data.user);
     });
 
     replaceButton('logout', async () => {
@@ -143,27 +138,11 @@
       if (typeof window.logoutUser === 'function') window.logoutUser();
     });
 
-    // Remove legacy local-only role/password data. Admin/owner status must be
-    // assigned to the matching Supabase account through a trusted admin path.
-    try {
-      const oldSave = JSON.parse(localStorage.getItem('pokemon_matte_adventure_save_v2') || 'null');
-      if (oldSave) {
-        delete oldSave.password;
-        oldSave.currentRole = 'player';
-        localStorage.setItem('pokemon_matte_adventure_save_v2', JSON.stringify(oldSave));
-      }
-    } catch (_) {
-      localStorage.removeItem('pokemon_matte_adventure_save_v2');
-    }
-
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
+
     if (sessionData.session && sessionData.session.user) {
-      try { await enterGame(sessionData.session.user); } catch (saveError) {
-        authUser = null;
-        authRole = 'player';
-        window.alert(`Du är inloggad, men kunde inte hämta sparningen. Kontrollera tabellen game_saves och dess RLS-policyer. ${saveError.message}`);
-      }
+      await applySignedInUser(sessionData.session.user);
     } else if (typeof window.logoutUser === 'function') {
       window.logoutUser();
     }
@@ -173,6 +152,7 @@
     const create = byId('createAccount');
     if (login) login.disabled = true;
     if (create) create.disabled = true;
+
     const msg = byId('msg');
     if (msg) {
       msg.textContent = error.message || 'Kunde inte ansluta till Supabase.';

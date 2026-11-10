@@ -13,8 +13,6 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Supabase's publishable/anon key is intended for browser use. Never expose a
-// service_role or secret key here; database access must be protected by RLS.
 app.get('/api/config', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
@@ -27,11 +25,15 @@ app.use(express.static(publicDirectory, { index: false }));
 
 app.get('*', (_req, res) => {
   const htmlPath = path.join(publicDirectory, 'index.html');
-  const scripts = [
-    '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>',
-    '<script src="/supabase-auth.js"></script>'
-  ].join('\n');
-  const html = fs.readFileSync(htmlPath, 'utf8').replace('</body>', `${scripts}\n</body>`);
+  let html = fs.readFileSync(htmlPath, 'utf8');
+
+  if (!html.includes('supabase-auth.js')) {
+    html = html.replace(
+      '</body>',
+      '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="/supabase-auth.js"></script>\n</body>'
+    );
+  }
+
   res.type('html').send(html);
 });
 
