@@ -4,6 +4,10 @@
     if (typeof window.pushEvent === 'function') window.pushEvent(text, type);
     else window.alert(text);
   };
+  const roleFor = (user) => {
+    const role = user && user.app_metadata && user.app_metadata.role;
+    return role === 'owner' || role === 'admin' ? role : 'player';
+  };
 
   function replaceButton(id, handler) {
     const oldButton = byId(id);
@@ -26,6 +30,7 @@
 
     const client = window.supabase.createClient(config.supabaseUrl, config.supabaseKey);
     let authUser = null;
+    let authRole = 'player';
     const usernameInput = byId('username');
     const passwordInput = byId('password');
     if (usernameInput) {
@@ -39,11 +44,10 @@
       passwordInput.removeAttribute('maxlength');
     }
 
-    // Supabase Auth replaces the old browser-only account system. The game
-    // save is still cached locally, but passwords and client-controlled roles
-    // are never written to localStorage.
+    // Roles are taken only from Supabase app_metadata, which users cannot edit
+    // through the public client. Never trust a role stored in localStorage.
     window.getPlayerSave = function getPlayerSaveWithoutSecrets() {
-      const save = {
+      return {
         score: window.score,
         level: window.level,
         streak: window.streak,
@@ -58,9 +62,8 @@
         wins: 0,
         losses: 0,
         username: authUser ? authUser.email : null,
-        currentRole: 'player'
+        currentRole: authRole
       };
-      return save;
     };
 
     window.saveProgress = function saveProgressToSupabase() {
@@ -82,6 +85,7 @@
 
     async function enterGame(user) {
       authUser = user;
+      authRole = roleFor(user);
       const { data, error } = await client
         .from('game_saves')
         .select('game_data')
@@ -90,7 +94,7 @@
       if (error) throw error;
 
       if (data && data.game_data) {
-        const save = { ...data.game_data, username: user.email, currentRole: 'player' };
+        const save = { ...data.game_data, username: user.email, currentRole: authRole };
         delete save.password;
         localStorage.setItem('pokemon_matte_adventure_save_v2', JSON.stringify(save));
       } else {
@@ -98,10 +102,10 @@
       }
 
       if (typeof window.loadProgress === 'function') window.loadProgress();
-      if (typeof window.loginUser === 'function') window.loginUser(user.email, '', 'player');
+      if (typeof window.loginUser === 'function') window.loginUser(user.email, '', authRole);
       const toggle = byId('adminToggle');
-      if (toggle) toggle.style.display = 'none';
-      message(`Inloggad som ${user.email}. Speldata sparas i Supabase.`, 'good');
+      if (toggle) toggle.style.display = authRole === 'admin' || authRole === 'owner' ? 'inline-block' : 'none';
+      message(`Inloggad som ${user.email}${authRole === 'player' ? '' : ` (${authRole})`}. Speldata sparas i Supabase.`, 'good');
     }
 
     replaceButton('createAccount', async () => {
@@ -135,11 +139,12 @@
     replaceButton('logout', async () => {
       await client.auth.signOut();
       authUser = null;
+      authRole = 'player';
       if (typeof window.logoutUser === 'function') window.logoutUser();
     });
 
-    // Remove any old local-only login left in the browser so it cannot grant
-    // the locally assigned admin/owner role.
+    // Remove legacy local-only role/password data. Admin/owner status must be
+    // assigned to the matching Supabase account through a trusted admin path.
     try {
       const oldSave = JSON.parse(localStorage.getItem('pokemon_matte_adventure_save_v2') || 'null');
       if (oldSave) {
@@ -156,6 +161,7 @@
     if (sessionData.session && sessionData.session.user) {
       try { await enterGame(sessionData.session.user); } catch (saveError) {
         authUser = null;
+        authRole = 'player';
         window.alert(`Du är inloggad, men kunde inte hämta sparningen. Kontrollera tabellen game_saves och dess RLS-policyer. ${saveError.message}`);
       }
     } else if (typeof window.logoutUser === 'function') {
