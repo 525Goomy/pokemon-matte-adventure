@@ -27,12 +27,27 @@ app.get('*', (_req, res) => {
   const htmlPath = path.join(publicDirectory, 'index.html');
   let html = fs.readFileSync(htmlPath, 'utf8');
 
-  // Add global event controls inside the game's existing script scope so they
+  // Add shared event controls inside the game's existing script scope so they
   // can safely work with EVENT_CONFIG and the game's existing event functions.
   const eventsScript = `
     (function installGlobalAdminEvents() {
       const panel = document.getElementById('adminPanel');
       if (!panel || typeof EVENT_CONFIG === 'undefined') return;
+
+      // Vida is a unique event reward: it can only be rolled while its event is active.
+      if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {
+        SPECIAL_MONSTERS.push({ id: 'vida', n: 'Vida', event: 'vida', rarity: '🌸 Vida Event', value: 1500 });
+      }
+      if (!mons.some((monster) => monster.id === 'vida')) {
+        mons.push({ id: 'vida', n: 'Vida', custom: true, event: 'vida', rarity: '🌸 Vida Event' });
+      }
+      EVENT_CONFIG.vida = {
+        label: 'Vida Event',
+        active: false,
+        rate: 2,
+        rewards: [{ id: 'vida', name: 'Vida', chance: 100 }]
+      };
+
       const title = document.createElement('h3');
       title.textContent = '🎉 Globala events';
       const box = document.createElement('div');
