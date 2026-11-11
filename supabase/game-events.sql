@@ -47,7 +47,10 @@ values
   ('tilda', 'Tilda Event', false, 0.8),
   ('bob', 'Bob Event', false, 0.5),
   ('vida', 'Vida Event', false, 2)
-on conflict (event_key) do nothing;
+on conflict (event_key) do update set
+  label = excluded.label,
+  rate = excluded.rate,
+  updated_at = now();
 
 create table if not exists public.game_announcements (
   id integer primary key check (id = 1),
@@ -56,7 +59,6 @@ create table if not exists public.game_announcements (
   updated_at timestamptz not null default now()
 );
 
--- Upgrade an earlier version of this table if it was already created.
 alter table public.game_announcements
   add column if not exists author_username text not null default 'Admin';
 
