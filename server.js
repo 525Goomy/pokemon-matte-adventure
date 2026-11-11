@@ -27,14 +27,15 @@ app.get('*', (_req, res) => {
   const htmlPath = path.join(publicDirectory, 'index.html');
   let html = fs.readFileSync(htmlPath, 'utf8');
 
-  // Add shared event controls inside the game's existing script scope so they
-  // can safely work with EVENT_CONFIG and the game's existing event functions.
-  const eventsScript = `
-    (function installGlobalAdminEvents() {
+  // This integration runs inside the existing game script so it can safely
+  // access the game's event configuration and UI functions.
+  const adminFeaturesScript = `
+    (function installSharedAdminFeatures() {
       const panel = document.getElementById('adminPanel');
       if (!panel || typeof EVENT_CONFIG === 'undefined') return;
 
-      // Vida is a unique event reward: it can only be rolled while its event is active.
+      // Vida is a global event reward. It is not in the regular random pool;
+      // the game's event roll can return it only while Vida Event is active.
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {
         SPECIAL_MONSTERS.push({ id: 'vida', n: 'Vida', event: 'vida', rarity: '🌸 Vida Event', value: 1500 });
       }
@@ -47,56 +48,65 @@ app.get('*', (_req, res) => {
         rate: 2,
         rewards: [{ id: 'vida', name: 'Vida', chance: 100 }]
       };
+      if (typeof fillSpawnSuggestions === 'function') fillSpawnSuggestions();
+      if (typeof renderDex === 'function') renderDex();
 
-      const title = document.createElement('h3');
-      title.textContent = '🎉 Globala events';
-      const box = document.createElement('div');
-      box.id = 'eventControls';
-      box.className = 'admin-box';
-      panel.append(title, box);
+      const eventsTitle = document.createElement('h3');
+      eventsTitle.textContent = '🎉 Globala events';
+      const eventsBox = document.createElement('div');
+      eventsBox.id = 'eventControls';
+      eventsBox.className = 'admin-box';
+      panel.append(eventsTitle, eventsBox);
 
-      const originalToggleEvent = toggleEvent;
-      toggleEvent = function toggleAndPersistEvent(eventKey) {
-        if (!['admin', 'owner'].includes(currentRole)) return alert('Endast admin/owner kan ändra events.');
-        originalToggleEvent(eventKey);
-        void persistEvent(eventKey);
-        renderEventControls();
-      };
+      const announcementBanner = document.createElement('div');
+      announcementBanner.id = 'globalAnnouncement';
+      announcementBanner.setAttribute('role', 'status');
+      announcementBanner.style.cssText = 'display:none;position:sticky;top:8px;z-index:100;background:#fff7d6;border:2px solid #f0b429;border-radius:14px;padding:12px 16px;margin:12px auto;font-weight:800;text-align:center;max-width:1160px;box-shadow:0 6px 20px rgba(0,0,0,.12)';
+      document.querySelector('.wrap')?.prepend(announcementBanner);
 
       const originalRenderEventControls = renderEventControls;
-      renderEventControls = function renderControlsWithRate() {
+      renderEventControls = function renderControlsWithDropRates() {
         originalRenderEventControls();
-        const rows = box.querySelectorAll('.row-item');
+        const rows = eventsBox.querySelectorAll('.row-item');
         Object.entries(EVENT_CONFIG).forEach(([key, config], index) => {
           const row = rows[index];
           if (!row || row.querySelector('input')) return;
-          const rate = document.createElement('input');
-          rate.type = 'number';
-          rate.min = '0';
-          rate.max = '100';
-          rate.step = '0.1';
-          rate.value = String(config.rate);
-          rate.setAttribute('aria-label', 'Drop rate för ' + config.label);
-          rate.style.width = '95px';
-          rate.addEventListener('change', () => {
+          const rateInput = document.createElement('input');
+          rateInput.type = 'number';
+          rateInput.min = '0';
+          rateInput.max = '100';
+          rateInput.step = '0.1';
+          rateInput.value = String(config.rate);
+          rateInput.setAttribute('aria-label', 'Spawnchans för ' + config.label);
+          rateInput.style.width = '95px';
+          rateInput.addEventListener('change', async () => {
             if (!['admin', 'owner'].includes(currentRole)) return;
-            const nextRate = Number(rate.value);
+            const nextRate = Number(rateInput.value);
             if (!Number.isFinite(nextRate) || nextRate < 0 || nextRate > 100) {
-              rate.value = String(config.rate);
-              return alert('Drop rate måste vara mellan 0 och 100.');
+              rateInput.value = String(config.rate);
+              alert('Spawnchansen måste vara mellan 0 och 100 %.');
+              return;
             }
+            const previousRate = config.rate;
             config.rate = nextRate;
-            void persistEvent(key);
+            if (!(await persistEvent(key))) config.rate = previousRate;
             renderEventControls();
           });
-          row.insertBefore(rate, row.lastElementChild);
+          row.insertBefore(rateInput, row.lastElementChild);
         });
       };
 
       async function persistEvent(eventKey) {
+        if (!['admin', 'owner'].includes(currentRole)) {
+          alert('Endast admin eller owner kan ändra events.');
+          return false;
+        }
         const client = window.supabaseGameClient;
         const config = EVENT_CONFIG[eventKey];
-        if (!client || !config) return;
+        if (!client || !config) {
+          alert('Supabase är inte anslutet. Eventet har inte ändrats globalt.');
+          return false;
+        }
         const { error } = await client.from('game_events').upsert({
           event_key: eventKey,
           label: config.label,
@@ -106,9 +116,28 @@ app.get('*', (_req, res) => {
         }, { onConflict: 'event_key' });
         if (error) {
           console.error('Event kunde inte sparas:', error.message);
-          pushEvent('Eventändringen kunde inte sparas. Kontrollera SQL/RLS och att du är admin.', 'bad');
+          pushEvent('Eventändringen kunde inte sparas. Kontrollera SQL/RLS och adminrollen.', 'bad');
+          return false;
         }
+        return true;
       }
+
+      const originalToggleEvent = toggleEvent;
+      toggleEvent = async function toggleAndPersistEvent(eventKey) {
+        if (!['admin', 'owner'].includes(currentRole)) {
+          alert('Endast admin eller owner kan starta eller stoppa events.');
+          return;
+        }
+        const config = EVENT_CONFIG[eventKey];
+        if (!config) return;
+        const previousActive = config.active;
+        originalToggleEvent(eventKey);
+        if (!(await persistEvent(eventKey))) {
+          config.active = previousActive;
+          pushEvent('Eventstatus sparades inte; tidigare status behålls.', 'bad');
+        }
+        renderEventControls();
+      };
 
       async function loadEvents() {
         const client = window.supabaseGameClient;
@@ -129,22 +158,99 @@ app.get('*', (_req, res) => {
         renderEventControls();
       }
 
+      async function saveAnnouncement(message) {
+        if (!['admin', 'owner'].includes(currentRole)) {
+          alert('Endast admin eller owner kan skicka globala meddelanden.');
+          return;
+        }
+        const client = window.supabaseGameClient;
+        if (!client) {
+          alert('Supabase är inte anslutet. Meddelandet skickades inte.');
+          return;
+        }
+        const cleanMessage = String(message || '').trim().slice(0, 500);
+        const { error } = await client.from('game_announcements').upsert({
+          id: 1,
+          message: cleanMessage,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        if (error) {
+          console.error('Globalt meddelande kunde inte sparas:', error.message);
+          alert('Meddelandet kunde inte skickas. Kontrollera announcement SQL och adminrollen.');
+          return;
+        }
+        await loadAnnouncement();
+        const input = document.getElementById('adminMessage');
+        if (input) input.value = cleanMessage;
+        pushEvent(cleanMessage ? 'Globalt meddelande skickat till alla.' : 'Globalt meddelande rensat.', 'good');
+      }
+
+      async function loadAnnouncement() {
+        const client = window.supabaseGameClient;
+        if (!client) return;
+        const { data, error } = await client.from('game_announcements')
+          .select('message').eq('id', 1).maybeSingle();
+        if (error) {
+          console.error('Globalt meddelande kunde inte hämtas:', error.message);
+          return;
+        }
+        const message = data && typeof data.message === 'string' ? data.message.trim() : '';
+        announcementBanner.textContent = message ? '📢 ' + message : '';
+        announcementBanner.style.display = message ? 'block' : 'none';
+        const input = document.getElementById('adminMessage');
+        if (input && document.activeElement !== input) input.value = message;
+      }
+
+      // Capture these clicks before the game's local-only handlers. Database
+      // RLS is the real authorization boundary; this also keeps the UI honest.
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('#sendMessage, #clearMessage');
+        if (!button) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!['admin', 'owner'].includes(currentRole)) {
+          alert('Endast admin eller owner kan hantera globala meddelanden.');
+          return;
+        }
+        const input = document.getElementById('adminMessage');
+        if (button.id === 'clearMessage') {
+          if (input) input.value = '';
+          void saveAnnouncement('');
+        } else {
+          void saveAnnouncement(input ? input.value : '');
+        }
+      }, true);
+
+      // Manual spawns are a privileged admin-panel action.
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('#spawnPokemon');
+        if (!button || ['admin', 'owner'].includes(currentRole)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        alert('Endast admin eller owner kan spawna Pokémon.');
+      }, true);
+
       renderEventControls();
-      let clientSeen = false;
+      let clientReady = false;
       setInterval(() => {
         if (!window.supabaseGameClient) return;
-        if (!clientSeen) {
-          clientSeen = true;
+        if (!clientReady) {
+          clientReady = true;
           void loadEvents();
+          void loadAnnouncement();
         }
       }, 500);
-      setInterval(() => { if (clientSeen) void loadEvents(); }, 15000);
+      setInterval(() => {
+        if (!clientReady) return;
+        void loadEvents();
+        void loadAnnouncement();
+      }, 5000);
     })();
   `;
 
   const scriptClose = html.lastIndexOf('</script>');
-  if (scriptClose !== -1 && !html.includes('installGlobalAdminEvents')) {
-    html = html.slice(0, scriptClose) + eventsScript + '\n' + html.slice(scriptClose);
+  if (scriptClose !== -1 && !html.includes('installSharedAdminFeatures')) {
+    html = html.slice(0, scriptClose) + adminFeaturesScript + '\n' + html.slice(scriptClose);
   }
 
   if (!html.includes('supabase-auth.js')) {

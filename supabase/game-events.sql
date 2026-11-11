@@ -1,5 +1,5 @@
--- Shared, database-backed event settings for Pokémon Matteäventyr.
--- Run once in Supabase SQL Editor.
+-- Shared, database-backed events and global announcements.
+-- Run in Supabase SQL Editor. Safe to re-run.
 
 create table if not exists public.game_events (
   event_key text primary key,
@@ -15,31 +15,73 @@ grant insert, update on public.game_events to authenticated;
 
 drop policy if exists "Game events are readable by everyone" on public.game_events;
 create policy "Game events are readable by everyone"
-on public.game_events for select
-using (true);
+on public.game_events for select using (true);
 
 drop policy if exists "Admins can insert game events" on public.game_events;
 create policy "Admins can insert game events"
 on public.game_events for insert to authenticated
-with check (
-  exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('admin', 'owner')
-  )
-);
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+));
 
 drop policy if exists "Admins can update game events" on public.game_events;
 create policy "Admins can update game events"
 on public.game_events for update to authenticated
-using (
-  exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('admin', 'owner')
-  )
-)
-with check (
-  exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('admin', 'owner')
-  )
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+))
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+));
+
+insert into public.game_events (event_key, label, active, rate)
+values
+  ('william', 'William Event', false, 0.5),
+  ('linnea', 'Linnea Event', false, 3),
+  ('theo', 'Theo Event', false, 0.1),
+  ('dumpling', 'Dumpling Event', false, 0.8),
+  ('manna', 'Manna Event', false, 0.9),
+  ('tilda', 'Tilda Event', false, 0.8),
+  ('bob', 'Bob Event', false, 0.5),
+  ('vida', 'Vida Event', false, 2)
+on conflict (event_key) do nothing;
+
+create table if not exists public.game_announcements (
+  id integer primary key check (id = 1),
+  message text not null default '' check (char_length(message) <= 500),
+  updated_at timestamptz not null default now()
 );
+
+alter table public.game_announcements enable row level security;
+grant select on public.game_announcements to anon, authenticated;
+grant insert, update on public.game_announcements to authenticated;
+
+drop policy if exists "Global announcement is readable by everyone" on public.game_announcements;
+create policy "Global announcement is readable by everyone"
+on public.game_announcements for select using (true);
+
+drop policy if exists "Admins can insert global announcement" on public.game_announcements;
+create policy "Admins can insert global announcement"
+on public.game_announcements for insert to authenticated
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+));
+
+drop policy if exists "Admins can update global announcement" on public.game_announcements;
+create policy "Admins can update global announcement"
+on public.game_announcements for update to authenticated
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+))
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role in ('admin', 'owner')
+));
+
+insert into public.game_announcements (id, message) values (1, '')
+on conflict (id) do nothing;
