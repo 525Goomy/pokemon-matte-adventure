@@ -1,5 +1,5 @@
 -- Shared, database-backed events and global announcements.
--- Run in Supabase SQL Editor. Safe to re-run.
+-- Safe to run repeatedly in the Supabase SQL Editor.
 
 create table if not exists public.game_events (
   event_key text primary key,
@@ -52,8 +52,13 @@ on conflict (event_key) do nothing;
 create table if not exists public.game_announcements (
   id integer primary key check (id = 1),
   message text not null default '' check (char_length(message) <= 500),
+  author_username text not null default 'Admin',
   updated_at timestamptz not null default now()
 );
+
+-- Upgrade an earlier version of this table if it was already created.
+alter table public.game_announcements
+  add column if not exists author_username text not null default 'Admin';
 
 alter table public.game_announcements enable row level security;
 grant select on public.game_announcements to anon, authenticated;
@@ -83,5 +88,6 @@ with check (exists (
   where p.id = auth.uid() and p.role in ('admin', 'owner')
 ));
 
-insert into public.game_announcements (id, message) values (1, '')
+insert into public.game_announcements (id, message, author_username)
+values (1, '', 'Admin')
 on conflict (id) do nothing;

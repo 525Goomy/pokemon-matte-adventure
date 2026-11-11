@@ -27,15 +27,15 @@ app.get('*', (_req, res) => {
   const htmlPath = path.join(publicDirectory, 'index.html');
   let html = fs.readFileSync(htmlPath, 'utf8');
 
-  // This integration runs inside the existing game script so it can safely
-  // access the game's event configuration and UI functions.
+  // Run inside the game's existing script scope so event actions use the game's
+  // real EVENT_CONFIG, admin role, and rendering functions.
   const adminFeaturesScript = `
     (function installSharedAdminFeatures() {
       const panel = document.getElementById('adminPanel');
       if (!panel || typeof EVENT_CONFIG === 'undefined') return;
 
-      // Vida is a global event reward. It is not in the regular random pool;
-      // the game's event roll can return it only while Vida Event is active.
+      // Vida is an event-only reward: it is not randomly available unless the
+      // Vida event is active in the shared database.
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {
         SPECIAL_MONSTERS.push({ id: 'vida', n: 'Vida', event: 'vida', rarity: '🌸 Vida Event', value: 1500 });
       }
@@ -43,20 +43,21 @@ app.get('*', (_req, res) => {
         mons.push({ id: 'vida', n: 'Vida', custom: true, event: 'vida', rarity: '🌸 Vida Event' });
       }
       EVENT_CONFIG.vida = {
-        label: 'Vida Event',
-        active: false,
-        rate: 2,
+        label: 'Vida Event', active: false, rate: 2,
         rewards: [{ id: 'vida', name: 'Vida', chance: 100 }]
       };
       if (typeof fillSpawnSuggestions === 'function') fillSpawnSuggestions();
       if (typeof renderDex === 'function') renderDex();
 
-      const eventsTitle = document.createElement('h3');
-      eventsTitle.textContent = '🎉 Globala events';
+      const eventsHeading = document.createElement('h3');
+      eventsHeading.textContent = '🎉 Globala events';
       const eventsBox = document.createElement('div');
       eventsBox.id = 'eventControls';
       eventsBox.className = 'admin-box';
-      panel.append(eventsTitle, eventsBox);
+      const eventsHelp = document.createElement('p');
+      eventsHelp.textContent = 'Aktiverade events gäller alla spelare. Vida har 2 % spawnchans när Vida-eventet är aktivt.';
+      eventsBox.append(eventsHelp);
+      panel.append(eventsHeading, eventsBox);
 
       const announcementBanner = document.createElement('div');
       announcementBanner.id = 'globalAnnouncement';
@@ -78,6 +79,7 @@ app.get('*', (_req, res) => {
           rateInput.step = '0.1';
           rateInput.value = String(config.rate);
           rateInput.setAttribute('aria-label', 'Spawnchans för ' + config.label);
+          rateInput.title = 'Spawnchans i procent';
           rateInput.style.width = '95px';
           rateInput.addEventListener('change', async () => {
             if (!['admin', 'owner'].includes(currentRole)) return;
@@ -87,9 +89,9 @@ app.get('*', (_req, res) => {
               alert('Spawnchansen måste vara mellan 0 och 100 %.');
               return;
             }
-            const previousRate = config.rate;
+            const oldRate = config.rate;
             config.rate = nextRate;
-            if (!(await persistEvent(key))) config.rate = previousRate;
+            if (!(await persistEvent(key))) config.rate = oldRate;
             renderEventControls();
           });
           row.insertBefore(rateInput, row.lastElementChild);
@@ -104,7 +106,7 @@ app.get('*', (_req, res) => {
         const client = window.supabaseGameClient;
         const config = EVENT_CONFIG[eventKey];
         if (!client || !config) {
-          alert('Supabase är inte anslutet. Eventet har inte ändrats globalt.');
+          alert('Supabase är inte anslutet. Eventet har inte sparats globalt.');
           return false;
         }
         const { error } = await client.from('game_events').upsert({
@@ -130,10 +132,10 @@ app.get('*', (_req, res) => {
         }
         const config = EVENT_CONFIG[eventKey];
         if (!config) return;
-        const previousActive = config.active;
+        const oldActive = config.active;
         originalToggleEvent(eventKey);
         if (!(await persistEvent(eventKey))) {
-          config.active = previousActive;
+          config.active = oldActive;
           pushEvent('Eventstatus sparades inte; tidigare status behålls.', 'bad');
         }
         renderEventControls();
@@ -169,14 +171,16 @@ app.get('*', (_req, res) => {
           return;
         }
         const cleanMessage = String(message || '').trim().slice(0, 500);
+        const author = String(currentUser || document.getElementById('currentUser')?.textContent || 'Admin').trim().slice(0, 40);
         const { error } = await client.from('game_announcements').upsert({
           id: 1,
           message: cleanMessage,
+          author_username: cleanMessage ? author : '',
           updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
         if (error) {
           console.error('Globalt meddelande kunde inte sparas:', error.message);
-          alert('Meddelandet kunde inte skickas. Kontrollera announcement SQL och adminrollen.');
+          alert('Meddelandet kunde inte skickas. Kontrollera game-events SQL och adminrollen.');
           return;
         }
         await loadAnnouncement();
@@ -189,20 +193,21 @@ app.get('*', (_req, res) => {
         const client = window.supabaseGameClient;
         if (!client) return;
         const { data, error } = await client.from('game_announcements')
-          .select('message').eq('id', 1).maybeSingle();
+          .select('message, author_username').eq('id', 1).maybeSingle();
         if (error) {
           console.error('Globalt meddelande kunde inte hämtas:', error.message);
           return;
         }
         const message = data && typeof data.message === 'string' ? data.message.trim() : '';
-        announcementBanner.textContent = message ? '📢 ' + message : '';
+        const author = data && typeof data.author_username === 'string' ? data.author_username.trim() : '';
+        announcementBanner.textContent = message ? '📢 ' + (author || 'Admin') + ': ' + message : '';
         announcementBanner.style.display = message ? 'block' : 'none';
         const input = document.getElementById('adminMessage');
         if (input && document.activeElement !== input) input.value = message;
       }
 
-      // Capture these clicks before the game's local-only handlers. Database
-      // RLS is the real authorization boundary; this also keeps the UI honest.
+      // Capture the app's local-only announcement clicks and route them to the
+      // shared database instead. SQL RLS remains the authorization boundary.
       document.addEventListener('click', (event) => {
         const button = event.target.closest('#sendMessage, #clearMessage');
         if (!button) return;
@@ -221,13 +226,27 @@ app.get('*', (_req, res) => {
         }
       }, true);
 
-      // Manual spawns are a privileged admin-panel action.
+      // Manual spawns require an admin/owner. Event-only Pokémon additionally
+      // require their own event to be active.
       document.addEventListener('click', (event) => {
         const button = event.target.closest('#spawnPokemon');
-        if (!button || ['admin', 'owner'].includes(currentRole)) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        alert('Endast admin eller owner kan spawna Pokémon.');
+        if (!button) return;
+        const isAdmin = ['admin', 'owner'].includes(currentRole);
+        if (!isAdmin) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          alert('Endast admin eller owner kan spawna Pokémon.');
+          return;
+        }
+        const search = document.getElementById('spawnSearch');
+        const term = String(search?.value || '').trim().toLowerCase();
+        const selected = mons.find((monster) => monster.n.toLowerCase() === term || String(monster.id).toLowerCase() === term);
+        const eventKey = selected && selected.event;
+        if (eventKey && EVENT_CONFIG[eventKey] && !EVENT_CONFIG[eventKey].active) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          alert('Den här event-Pokémonen kan bara spawna när ' + EVENT_CONFIG[eventKey].label + ' är aktivt.');
+        }
       }, true);
 
       renderEventControls();
@@ -244,7 +263,7 @@ app.get('*', (_req, res) => {
         if (!clientReady) return;
         void loadEvents();
         void loadAnnouncement();
-      }, 5000);
+      }, 3000);
     })();
   `;
 
