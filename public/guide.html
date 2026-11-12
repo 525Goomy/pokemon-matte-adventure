@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide – Pokémon Matteäventyr</title>
+  <style>
+    :root { color-scheme: light; --ink:#1a2333; --blue:#2f80ed; --muted:#667085; --line:#dbe5f2; --card:#fff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.6 Arial,Helvetica,sans-serif; color:var(--ink); background:linear-gradient(180deg,#d9edff,#f7fbff); }
+    main { max-width:900px; margin:auto; padding:24px 16px 60px; }
+    header, section { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; margin:16px 0; box-shadow:0 8px 24px #102a4310; }
+    h1 { margin:0 0 6px; font-size:clamp(28px,5vw,42px); }
+    h2 { margin:0 0 10px; }
+    h3 { margin-bottom:6px; }
+    p, ul, ol { margin-top:8px; }
+    code { background:#f0f4f9; padding:2px 6px; border-radius:5px; overflow-wrap:anywhere; }
+    a { color:#145fbd; }
+    .note { border-left:5px solid #e8a820; background:#fff8df; padding:12px 14px; border-radius:8px; }
+    .ok { border-left-color:#1b9a64; background:#edfff5; }
+    .steps { display:grid; gap:10px; }
+    .step { border:1px solid var(--line); border-radius:12px; padding:12px 15px; background:#fbfdff; }
+    .step strong { color:var(--blue); }
+    .small { color:var(--muted); font-size:14px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎮 Pokémon Matteäventyr – guide</h1>
+    <p>Så spelar du, hanterar konton och använder adminfunktionerna.</p>
+    <p class="small">Guidan beskriver den avsedda användningen. Adminflikar och globala inställningar visas först när rätt spelversion är deployad och Supabase-konfigurationen är korrekt.</p>
+  </header>
+
+  <section>
+    <h2>Kom igång</h2>
+    <ol>
+      <li>Skriv tränarnamn och lösenord och välj <strong>Skapa konto</strong>, eller fyll i uppgifterna och välj <strong>Logga in</strong>.</li>
+      <li>Lös matteuppgiften. Rätt svar ger poäng, pengar och möjlighet att fånga Pokémon.</li>
+      <li>Använd flikarna i Pokédex för att se vanliga och shiny Pokémon. Inventory visar vad kontot äger.</li>
+      <li>Byt räknesätt med knappen under spelet. Trade och Battle finns längre ner på sidan.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Konton och sparning</h2>
+    <p>Varje spelare ska använda sitt eget konto. Logga ut innan du byter konto och logga sedan in med nästa spelares uppgifter. Poäng, pengar och inventory ska tillhöra kontot, inte följa med till nästa spelare.</p>
+    <p class="note">Om ett annat konto ändå får samma poäng: sluta spela på den delade enheten tills kontosparningen har verifierats. Kontrollera att senaste versionen är deployad och testa med två separata konton. Äldre lokala sparfiler kan behöva återställas eller migreras varsamt.</p>
+  </section>
+
+  <section>
+    <h2>Adminpanelen</h2>
+    <p>Adminpanelen är endast för konton med rollen <code>admin</code> eller <code>owner</code>. Om knappen inte syns, be en ägare kontrollera rollen i Supabase-tabellen <code>profiles</code>.</p>
+    <div class="steps">
+      <div class="step"><strong>1. Öppna:</strong> logga in med ett admin-/owner-konto och välj <em>Öppna adminpanel</em>.</div>
+      <div class="step"><strong>2. Meddelande:</strong> skriv text och välj <em>Skicka</em>. Ett globalt meddelande ska visas för alla spelare och innehålla avsändarens namn. <em>Rensa</em> tar bort meddelandet.</div>
+      <div class="step"><strong>3. Pokémon:</strong> sök på namn eller nummer och välj <em>Spawna</em>. Shiny-valet gäller manuell spawn. Event-Pokémon ska bara gå att spawna när deras event är aktivt.</div>
+      <div class="step"><strong>4. Events:</strong> öppna fliken <em>Events</em>, ändra chans om det stöds och välj <em>Starta</em>/<em>Stäng av</em>. Ändringen ska sparas globalt i Supabase.</div>
+      <div class="step"><strong>5. Shiny boost:</strong> använd reglaget i eventinställningarna. Den globala shiny-chansen gäller alla spelare; standardvärdet är 12 %.</div>
+    </div>
+    <p class="note">Om Events-fliken eller shiny-reglaget saknas, hårdladda sidan efter att deployen är klar. Om den fortfarande saknas är live-versionen inte uppdaterad eller adminpanelen har ett JavaScript-/Supabase-fel.</p>
+  </section>
+
+  <section>
+    <h2>Vida-eventet</h2>
+    <p>Vida har 2 % chans per Pokémon-rullning när <strong>Vida Event</strong> är aktivt. När eventet är avstängt ska Vida inte komma från event-slumpningen. Admin/owner startar och stänger av eventet från Events-fliken.</p>
+  </section>
+
+  <section>
+    <h2>Supabase och publicering</h2>
+    <ol>
+      <li>Projektet behöver tabellerna <code>game_events</code>, <code>game_announcements</code> och <code>game_settings</code>, med RLS-policyer som tillåter läsning för spelare och ändring endast för admin/owner.</li>
+      <li>SQL-filerna i projektmappen <code>supabase/</code> beskriver tabeller och policyer. Kör den relevanta SQL-filen i Supabase SQL Editor.</li>
+      <li>Kontrollera att värdplattformen har <code>SUPABASE_URL</code> och <code>SUPABASE_ANON_KEY</code> (eller <code>SUPABASE_PUBLISHABLE_KEY</code>) satta.</li>
+      <li>Vänta på lyckad deploy. Gör sedan en hård omladdning: Windows/Linux <code>Ctrl+Shift+R</code>, Mac <code>Cmd+Shift+R</code>.</li>
+    </ol>
+    <p class="note">“Success. No rows returned” är normalt för SQL som skapar tabeller eller policyer. Det betyder inte i sig att appens deploy är klar eller att rätt data har skapats.</p>
+  </section>
+
+  <section>
+    <h2>Snabb felsökning</h2>
+    <ul>
+      <li><strong>Adminpanelen syns inte:</strong> kontrollera kontorollen <code>admin</code>/<code>owner</code>, deploystatus och hård omladdning.</li>
+      <li><strong>Eventknappar saknas:</strong> kontrollera att live-servern kör senaste koden, att <code>game_events</code> finns och att webbläsarkonsolen inte visar fel.</li>
+      <li><strong>Event startar inte:</strong> kontrollera att du är inloggad som admin/owner och att RLS-policyerna matchar rollen.</li>
+      <li><strong>Meddelandet visas inte:</strong> kontrollera <code>game_announcements</code>, kolumnen <code>author_username</code>, RLS och att sidan hämtar senaste versionen.</li>
+      <li><strong>Shiny boost sparas inte:</strong> kontrollera <code>game_settings</code>, nyckeln <code>shiny_chance</code> samt admin/owner-policyerna.</li>
+      <li><strong>Felmeddelande:</strong> kopiera hela meddelandet från webbläsarens utvecklarkonsol och Supabase-loggen innan du ändrar mer data.</li>
+    </ul>
+  </section>
+
+  <section class="note ok">
+    <h2>Viktig säkerhet</h2>
+    <p>Lägg aldrig Supabase <em>service role key</em> i HTML eller annan klientkod. Använd bara anon/publishable key på klientsidan och låt RLS begränsa administrativa ändringar. Ändra inte roller för andra konton utan ägarens tillstånd.</p>
+  </section>
+</main>
+</body>
+</html>
