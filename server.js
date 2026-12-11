@@ -359,6 +359,7 @@ app.get('*', (_req, res) => {
       document.addEventListener('click', (event) => {
         const button = event.target.closest('#spawnPokemon');
         if (!button) return;
+        if (!currentUser) { event.preventDefault(); event.stopImmediatePropagation(); alert('Logga in på kontot som ska få Pokémonen först.'); return; }
         if (!isPrivileged()) { event.preventDefault(); event.stopImmediatePropagation(); alert('Endast admin/owner kan spawna Pokémon.'); return; }
         const query = String(document.getElementById('spawnSearch')?.value || '').trim().toLowerCase();
         const chosen = mons.find((monster) => monster.n.toLowerCase() === query || String(monster.id).toLowerCase() === query);

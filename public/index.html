@@ -751,6 +751,7 @@
         </div>
         <div class="admin-box">
           <h3>🌟 Spawn / event</h3>
+          <p>Spawna Pokémon direkt till inventory på ditt inloggade admin-/owner-konto. Välj Shiny först om du vill ha en shiny.</p>
           <div class="account-row" style="justify-content:flex-start;">
             <input id="spawnSearch" list="spawnSuggestions" placeholder="# eller namn" style="flex:1;" />
             <datalist id="spawnSuggestions"></datalist>
@@ -2206,6 +2207,8 @@
         renderInventory();
         renderTradeOptions();
         pushEvent(`Admin spawnade ${find.n}.`, 'good');
+        saveProgress();
+        $('spawnResult').textContent = `${find.n} ${shiny ? 'shiny ' : ''}har spawnat till kontot ${currentUser}.`;
       });
       $('dexSearch').addEventListener('input', renderDex);
       $('dexPageSize').addEventListener('change', renderDex);
