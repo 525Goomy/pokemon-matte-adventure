@@ -866,6 +866,7 @@
       { id: 'manna', n: 'Manna', event: 'manna', rarity: '💫 Manna Event', value: 1000 },
       { id: 'tilda', n: 'Tilda', event: 'tilda', rarity: '🌼 Tilda Event', value: 950 },
       { id: 'bob', n: 'Bob', event: 'bob', rarity: '💥 Bob Event', value: 1700 },
+      { id: 'olle', n: 'Olle', event: 'olle', eventSpawnOnly: true, rarity: '🍞 Olle Event', value: 12000 },
       { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
       { id: 'snowman-ditto', n: 'Snögubbe-Ditto', event: 'christmas', rarity: '⛄ Juluppdrag', value: 6500 },
       { id: 'frosty-mew', n: 'Frosty-Mew', event: 'christmas', rarity: '🌟 Hemlig julgåva', value: 25000 },
@@ -919,6 +920,9 @@
         { id: 'present-delibird', name: 'Paket-Delibird', chance: 25 },
         { id: 'winter-snover', name: 'Vinter-Snover', chance: 20 },
         { id: 'mistletoe-eevee', name: 'Mistel-Eevee', chance: 10 }
+      ] },
+      olle: { label: 'Olle Event', active: false, rate: 0.01, rewards: [
+        { id: 'olle', name: 'Olle', chance: 100 }
       ] },
       william: { label: 'William Event', active: false, rate: 0.5, rewards: [
         { id: 'william-king', name: 'William King', chance: 0.5 },
@@ -1018,6 +1022,7 @@
             'present-delibird': '#cf4c4c',
             'winter-snover': '#80b87a',
             'mistletoe-eevee': '#5caa76',
+            'olle': '#d49a45',
             'gingerbread-goomy': '#b96d40',
             'santa-snorlax': '#d84a4a',
             'christmas-elf': '#45a875',
