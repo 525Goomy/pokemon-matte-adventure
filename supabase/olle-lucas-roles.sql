@@ -1,31 +1,38 @@
--- Promote the already-created Olle and Lucas accounts.
+-- Promote the already-created Olle and Lucas Auth accounts.
 -- Run in Supabase SQL Editor only after both accounts have signed up.
 -- This does not create accounts or set passwords.
 
 do $$
 declare
-  olle_matches integer;
-  lucas_matches integer;
+  olle_id uuid;
+  lucas_id uuid;
 begin
-  select count(*) into olle_matches
-  from public.profiles
-  where lower(username) = lower('Olle');
+  select id into olle_id
+  from auth.users
+  where lower(email) = 'olle@pokemonmatte.local';
 
-  select count(*) into lucas_matches
-  from public.profiles
-  where lower(username) = lower('Lucas');
+  select id into lucas_id
+  from auth.users
+  where lower(email) = 'lucas@pokemonmatte.local';
 
-  if olle_matches <> 1 then
-    raise exception 'Expected one profile named Olle, found %. Create/sign into the Olle account first.', olle_matches;
+  if olle_id is null then
+    raise exception 'Olle-kontot saknas i Authentication > Users. Skapa kontot i spelet först.';
   end if;
-  if lucas_matches <> 1 then
-    raise exception 'Expected one profile named Lucas, found %. Create/sign into the Lucas account first.', lucas_matches;
+  if lucas_id is null then
+    raise exception 'Lucas-kontot saknas i Authentication > Users. Skapa kontot i spelet först.';
   end if;
 
-  update public.profiles set role = 'owner'
-  where lower(username) = lower('Olle');
-
-  update public.profiles set role = 'admin'
-  where lower(username) = lower('Lucas');
+  insert into public.profiles (id, username, role)
+  values
+    (olle_id, 'Olle', 'owner'),
+    (lucas_id, 'Lucas', 'admin')
+  on conflict (id) do update
+  set username = excluded.username,
+      role = excluded.role;
 end;
 $$;
+
+select username, role
+from public.profiles
+where lower(username) in ('olle', 'lucas')
+order by lower(username);

@@ -504,7 +504,13 @@
       const { data, error } = await client.auth.signUp({ email: hiddenEmailFor(username), password });
       if (error) return window.alert(`Kunde inte skapa konto: ${error.message}`);
       if (data.user) {
-        await client.from('profiles').upsert({ id: data.user.id, username, role: 'player' }, { onConflict: 'id', ignoreDuplicates: true });
+        const { error: profileError } = await client
+          .from('profiles')
+          .upsert({ id: data.user.id, username, role: 'player' }, { onConflict: 'id', ignoreDuplicates: true });
+        if (profileError) {
+          console.error('Kontot skapades men profilen kunde inte sparas:', profileError);
+          return window.alert(`Kontot skapades, men spelarprofilen kunde inte sparas: ${profileError.message}. Be ägaren kontrollera profiles-tabellen och dess RLS-policy.`);
+        }
       }
       if (data.session && data.user) {
         await applySignedInUser(data.user);
