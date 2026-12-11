@@ -49,6 +49,8 @@ values
   ('manna', 'Manna Event', false, 0.9),
   ('tilda', 'Tilda Event', false, 0.8),
   ('bob', 'Bob Event', false, 0.5),
+  ('glitchfall', 'Glitch-event', false, 2),
+  ('rhythmrush', 'Rytm-event', false, 2),
   ('vida', 'Vida Event', false, 2)
 on conflict (event_key) do update set
   label = excluded.label,

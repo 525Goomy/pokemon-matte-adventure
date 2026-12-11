@@ -731,7 +731,7 @@
 
     <section class="section" id="eventCampaignsSection">
       <h2 style="margin-top:0;">📚 Eventkampanjer</h2>
-      <p class="sub">Två originalberättelser med egna figurer. När en admin startar en kampanj kan dess figurer dyka upp när du svarar på frågor.</p>
+      <p class="sub">Läs kampanjtexter och belöningsnamn som admin har sparat. Aktiva event kan ge kampanjbelöningar när du svarar på frågor.</p>
       <div id="eventCampaignCards" class="campaign-grid"></div>
     </section>
 
@@ -912,14 +912,14 @@
       { id: 'manna', n: 'Manna', event: 'manna', rarity: '💫 Manna Event', value: 1000 },
       { id: 'tilda', n: 'Tilda', event: 'tilda', rarity: '🌼 Tilda Event', value: 950 },
       { id: 'bob', n: 'Bob', event: 'bob', rarity: '💥 Bob Event', value: 1700 },
-      { id: 'flicker-finn', n: 'Flimmer-Finn', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 4200 },
-      { id: 'null-owl-nova', n: 'Nollugglan Nova', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 5200 },
-      { id: 'signal-stag-sol', n: 'Signalhjorten Sol', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 6800 },
-      { id: 'static-warden-vex', n: 'Brusväktaren Vex', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 9000 },
-      { id: 'echo-koi-eko', n: 'Ekofisken Eko', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 4200 },
-      { id: 'metronome-moth-mio', n: 'Metronommalen Mio', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 5200 },
-      { id: 'pulse-ram-rytm', n: 'Pulsväduren Rytm', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 6800 },
-      { id: 'quiet-wolf-vilo', n: 'Tystnadsvargen Vilo', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 9000 },
+      { id: 'flicker-finn', n: 'Glitch-belöning 1', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 4200 },
+      { id: 'null-owl-nova', n: 'Glitch-belöning 2', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 5200 },
+      { id: 'signal-stag-sol', n: 'Glitch-belöning 3', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 6800 },
+      { id: 'static-warden-vex', n: 'Glitch-belöning 4', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 9000 },
+      { id: 'echo-koi-eko', n: 'Rytm-belöning 1', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 4200 },
+      { id: 'metronome-moth-mio', n: 'Rytm-belöning 2', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 5200 },
+      { id: 'pulse-ram-rytm', n: 'Rytm-belöning 3', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 6800 },
+      { id: 'quiet-wolf-vilo', n: 'Rytm-belöning 4', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 9000 },
       { id: 'olle', n: 'Olle', event: 'olle', eventSpawnOnly: true, rarity: '🍞 Olle Event', value: 12000 },
       { id: 'lucas', n: 'Lucas', event: 'lucas', eventSpawnOnly: true, rarity: '🌟 Lucas Event', value: 10000 },
       { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
@@ -1004,56 +1004,70 @@
       bob: { label: 'Bob Event', active: false, rate: 0.5, rewards: [
         { id: 'bob', name: 'Bob', chance: 100 }
       ] },
-      glitchfall: { label: 'Glitchhavet: Den vita sprickan', active: false, rate: 2, rewards: [
-        { id: 'flicker-finn', name: 'Flimmer-Finn', chance: 40 },
-        { id: 'null-owl-nova', name: 'Nollugglan Nova', chance: 30 },
-        { id: 'signal-stag-sol', name: 'Signalhjorten Sol', chance: 20 },
-        { id: 'static-warden-vex', name: 'Brusväktaren Vex', chance: 10 }
+      glitchfall: { label: 'Glitch-event', active: false, rate: 2, rewards: [
+        { id: 'flicker-finn', name: 'Glitch-belöning 1', chance: 40 },
+        { id: 'null-owl-nova', name: 'Glitch-belöning 2', chance: 30 },
+        { id: 'signal-stag-sol', name: 'Glitch-belöning 3', chance: 20 },
+        { id: 'static-warden-vex', name: 'Glitch-belöning 4', chance: 10 }
       ] },
-      rhythmrush: { label: 'Resonansrummet: Hjärtats takt', active: false, rate: 2, rewards: [
-        { id: 'echo-koi-eko', name: 'Ekofisken Eko', chance: 40 },
-        { id: 'metronome-moth-mio', name: 'Metronommalen Mio', chance: 30 },
-        { id: 'pulse-ram-rytm', name: 'Pulsväduren Rytm', chance: 20 },
-        { id: 'quiet-wolf-vilo', name: 'Tystnadsvargen Vilo', chance: 10 }
+      rhythmrush: { label: 'Rytm-event', active: false, rate: 2, rewards: [
+        { id: 'echo-koi-eko', name: 'Rytm-belöning 1', chance: 40 },
+        { id: 'metronome-moth-mio', name: 'Rytm-belöning 2', chance: 30 },
+        { id: 'pulse-ram-rytm', name: 'Rytm-belöning 3', chance: 20 },
+        { id: 'quiet-wolf-vilo', name: 'Rytm-belöning 4', chance: 10 }
       ] }
     };
 
     const EVENT_CAMPAIGNS = [
       {
         key: 'glitchfall',
-        title: 'Glitchhavet: Den vita sprickan',
-        summary: 'En blek spricka har öppnat sig över Kartografens kust. Den äter upp vägskyltar, minnen och till sist själva vägarna. Fyra väktare försöker hålla kartan hel medan den förändras under deras fötter.',
-        chapters: [
-          'Kapitel 1 – Kustlinjen: Flimmer-Finn hittar en stig som bara syns när ingen tittar direkt på den.',
-          'Kapitel 2 – De saknade rutorna: Nollugglan Nova räknar tomrummen och upptäcker att sprickan följer ett mönster.',
-          'Kapitel 3 – Signalen: Signalhjorten Sol leder de vilsekomna genom dimman, men Brusväktaren Vex vaktar den enda bron.',
-          'Final – Kartan minns: Samla väktarna genom eventets fångster. När deras signaler möts ritas en ny, säker kustlinje.'
-        ],
+        title: 'Glitch-event',
+        body: '',
         cast: [
-          ['flicker-finn', 'Flimmer-Finn', 'En nyfiken stigfinnare som kan se vägar mellan två blinkningar.'],
-          ['null-owl-nova', 'Nollugglan Nova', 'En lugn mönsterläsare som hittar mening i tomma rutor.'],
-          ['signal-stag-sol', 'Signalhjorten Sol', 'En vägvisare vars horn lyser när någon behöver hjälp.'],
-          ['static-warden-vex', 'Brusväktaren Vex', 'En envis brovakt som lär sig skilja varning från oväsen.']
+          ['flicker-finn', 'Glitch-belöning 1', ''],
+          ['null-owl-nova', 'Glitch-belöning 2', ''],
+          ['signal-stag-sol', 'Glitch-belöning 3', ''],
+          ['static-warden-vex', 'Glitch-belöning 4', '']
         ]
       },
       {
         key: 'rhythmrush',
-        title: 'Resonansrummet: Hjärtats takt',
-        summary: 'I ett övergivet observatorium har varje ljud tystnat. En långsam puls hörs ändå under golvet. Eko, Mio, Rytm och Vilo måste hitta takten som håller deras värld samman – utan att låta allt gå i samma takt.',
-        chapters: [
-          'Kapitel 1 – Den första tonen: Ekofisken Eko följer en ton genom observatoriets vattenfyllda salar.',
-          'Kapitel 2 – Mätaren: Metronommalen Mio upptäcker att tystnaden har ett eget tempo.',
-          'Kapitel 3 – Hjärtats takt: Pulsväduren Rytm väcker de slocknade instrumenten, men varje instrument spelar olika.',
-          'Final – Pausen mellan slagen: Tystnadsvargen Vilo visar att en paus inte är slutet på musiken. Lär gruppen lyssna tillsammans.'
-        ],
+        title: 'Rytm-event',
+        body: '',
         cast: [
-          ['echo-koi-eko', 'Ekofisken Eko', 'En upptäckare som kan bära en melodi genom vatten och väggar.'],
-          ['metronome-moth-mio', 'Metronommalen Mio', 'En noggrann uppfinnare som mäter rytmer i sina vingrörelser.'],
-          ['pulse-ram-rytm', 'Pulsväduren Rytm', 'En modig trummare som får sovande maskiner att vakna.'],
-          ['quiet-wolf-vilo', 'Tystnadsvargen Vilo', 'En eftertänksam väktare som lär de andra värdet av vila.']
+          ['echo-koi-eko', 'Rytm-belöning 1', ''],
+          ['metronome-moth-mio', 'Rytm-belöning 2', ''],
+          ['pulse-ram-rytm', 'Rytm-belöning 3', ''],
+          ['quiet-wolf-vilo', 'Rytm-belöning 4', '']
         ]
       }
     ];
+
+    window.applyEventCampaignText = function applyEventCampaignText(row) {
+      const campaign = EVENT_CAMPAIGNS.find((item) => item.key === row.campaign_key);
+      if (!campaign) return;
+      campaign.title = String(row.title || campaign.title).slice(0, 100);
+      campaign.body = String(row.story_text || '').slice(0, 8000);
+      EVENT_CONFIG[campaign.key].label = campaign.title;
+      const names = Array.isArray(row.character_names) ? row.character_names : [];
+      campaign.cast.forEach(([id], index) => {
+        const name = String(names[index] || `Belöning ${index + 1}`).trim().slice(0, 60);
+        const character = campaign.cast[index];
+        character[1] = name;
+        const monster = SPECIAL_MONSTERS.find((item) => item.id === id);
+        if (monster) monster.n = name;
+        const gameMonster = mons.find((item) => item.id === id);
+        if (gameMonster) gameMonster.n = name;
+        const reward = EVENT_CONFIG[campaign.key].rewards.find((item) => item.id === id);
+        if (reward) reward.name = name;
+      });
+      renderEventCampaigns($('eventCampaignCards'));
+      renderEventCampaigns($('adminCampaignCards'), true);
+      renderDex();
+      renderInventory();
+      renderTradeOptions();
+      fillSpawnSuggestions();
+    };
 
     function renderEventCampaigns(host, adminMode = false) {
       if (!host) return;
@@ -1071,30 +1085,22 @@
         const caughtCount = campaign.cast.filter(([id]) => hasInventory(id)).length;
         collection.textContent = `Samlade eventfigurer: ${caughtCount}/${campaign.cast.length}`;
         const summary = document.createElement('p');
-        summary.textContent = campaign.summary;
+        summary.style.whiteSpace = 'pre-line';
+        summary.textContent = campaign.body || 'Ingen eventtext har skrivits ännu. Admin kan lägga till text under Kampanjer.';
         const details = document.createElement('details');
         const summaryLine = document.createElement('summary');
-        summaryLine.textContent = 'Läs hela berättelsen och möt figurerna';
-        const chapters = document.createElement('ol');
-        chapters.className = 'campaign-chapters';
-        campaign.chapters.forEach((chapter) => {
-          const item = document.createElement('li');
-          item.textContent = chapter;
-          chapters.appendChild(item);
-        });
+        summaryLine.textContent = 'Visa eventbelöningar';
         const cast = document.createElement('div');
         cast.className = 'campaign-cast';
-        campaign.cast.forEach(([, name, description]) => {
+        campaign.cast.forEach(([, name]) => {
           const row = document.createElement('div');
           row.className = 'campaign-cast-row';
           const title = document.createElement('strong');
           title.textContent = name;
-          const text = document.createElement('div');
-          text.textContent = description;
-          row.append(title, text);
+          row.appendChild(title);
           cast.appendChild(row);
         });
-        details.append(summaryLine, chapters, cast);
+        details.append(summaryLine, cast);
         card.append(heading, status, collection, summary, details);
         if (adminMode) {
           const button = document.createElement('button');
@@ -1542,8 +1548,8 @@
         pushEvent(`Ny fångst: ${realPokemonName} (${quantity} totalt).`, 'good');
         if (currentPokemon.eventKey) {
           const campaign = EVENT_CAMPAIGNS.find((item) => item.key === currentPokemon.eventKey);
-          const chapterIndex = campaign?.cast.findIndex(([pokemonId]) => pokemonId === realPokemonId) ?? -1;
-          if (campaign && chapterIndex >= 0) pushEvent(campaign.chapters[chapterIndex], 'info');
+          const reward = campaign?.cast.find(([pokemonId]) => pokemonId === realPokemonId);
+          if (campaign && reward) pushEvent(`${campaign.title}: ${reward[1]} hittades!`, 'info');
           renderEventCampaigns($('eventCampaignCards'));
           renderEventCampaigns($('adminCampaignCards'), true);
         }

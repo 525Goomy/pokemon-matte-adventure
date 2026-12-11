@@ -198,7 +198,7 @@ app.get('*', (_req, res) => {
       const campaignBox = document.createElement('div');
       campaignBox.id = 'campaignsTabPanel';
       campaignBox.className = 'admin-box';
-      campaignBox.innerHTML = '<h3>📚 Kampanjledning</h3><p>Två textbaserade originalkampanjer med egna figurer, berättelsekapitel och eventbelöningar. Starta och justera dem under fliken Events.</p><div id="adminCampaignCards" class="campaign-grid"></div><div class="story-line">Tips: håll sannolikheten låg om du har flera events aktiva samtidigt.</div>';
+      campaignBox.innerHTML = '<h3>📚 Kampanjtexter</h3><p>Skriv och spara egna eventtitlar, berättelsetexter och belöningsnamn. Texten delas med alla spelare. Kör <code>supabase/event-campaign-texts.sql</code> i Supabase först.</p><div id="campaignEditorHost" class="campaign-grid"></div><h4>Förhandsvisning</h4><div id="adminCampaignCards" class="campaign-grid"></div><div class="story-line">Aktivera kampanjer och ändra spawnchans under fliken Events.</div>';
       panel.appendChild(campaignBox);
       const tabs = [
         { id: 'messages', label: '📢 Meddelande', element: announcementBox },
@@ -287,6 +287,124 @@ app.get('*', (_req, res) => {
           window.renderEventCampaigns(document.getElementById('adminCampaignCards'), true);
           window.renderEventCampaigns(document.getElementById('eventCampaignCards'));
         }
+      }
+
+      const campaignTextSignatures = new Map();
+      function campaignEditorFor(key) {
+        return document.querySelector('[data-campaign-editor="' + key + '"]');
+      }
+      function fillCampaignEditor(campaign, title, story, names) {
+        const editor = campaignEditorFor(campaign.key);
+        if (!editor || editor.dataset.dirty === 'true') return;
+        editor.querySelector('h4').textContent = title;
+        editor.querySelector('[data-campaign-title]').value = title;
+        editor.querySelector('[data-campaign-story]').value = story;
+        editor.querySelector('[data-campaign-names]').value = names.join('\\n');
+      }
+      function renderCampaignEditors() {
+        const host = document.getElementById('campaignEditorHost');
+        if (!host || typeof EVENT_CAMPAIGNS === 'undefined') return;
+        host.replaceChildren();
+        EVENT_CAMPAIGNS.forEach((campaign) => {
+          const card = document.createElement('div');
+          card.className = 'campaign-card';
+          card.dataset.campaignEditor = campaign.key;
+          const heading = document.createElement('h4');
+          heading.textContent = campaign.title;
+          const titleLabel = document.createElement('label');
+          titleLabel.textContent = 'Eventtitel';
+          const title = document.createElement('input');
+          title.type = 'text';
+          title.maxLength = 100;
+          title.value = campaign.title;
+          title.dataset.campaignTitle = '';
+          title.style.width = '100%';
+          titleLabel.appendChild(title);
+          const storyLabel = document.createElement('label');
+          storyLabel.textContent = 'Berättelsetext (max 8 000 tecken)';
+          const story = document.createElement('textarea');
+          story.rows = 7;
+          story.maxLength = 8000;
+          story.value = campaign.body;
+          story.dataset.campaignStory = '';
+          story.style.cssText = 'width:100%;resize:vertical;';
+          storyLabel.appendChild(story);
+          const namesLabel = document.createElement('label');
+          namesLabel.textContent = 'Fyra belöningsnamn, ett per rad';
+          const names = document.createElement('textarea');
+          names.rows = 4;
+          names.maxLength = 260;
+          names.value = campaign.cast.map(([, name]) => name).join('\\n');
+          names.dataset.campaignNames = '';
+          names.style.cssText = 'width:100%;resize:vertical;';
+          namesLabel.appendChild(names);
+          const status = document.createElement('div');
+          status.className = 'campaign-save-status';
+          status.setAttribute('role', 'status');
+          const save = document.createElement('button');
+          save.type = 'button';
+          save.className = 'btn blue';
+          save.textContent = 'Spara text';
+          [title, story, names].forEach((input) => input.addEventListener('input', () => { card.dataset.dirty = 'true'; }));
+          save.addEventListener('click', async () => {
+            if (!isPrivileged()) { status.textContent = 'Endast admin/owner får ändra kampanjtext.'; return; }
+            const campaignTitle = title.value.trim();
+            const storyText = story.value.trim();
+            const characterNames = names.value.split('\\n').map((name) => name.trim());
+            if (!campaignTitle || campaignTitle.length > 100 || storyText.length > 8000
+                || characterNames.length !== 4 || characterNames.some((name) => !name || name.length > 60)) {
+              status.textContent = 'Ange en titel och exakt fyra belöningsnamn (max 60 tecken vardera).';
+              return;
+            }
+            const client = window.supabaseGameClient;
+            if (!client) { status.textContent = 'Supabase är inte anslutet. Texten sparades inte.'; return; }
+            save.disabled = true;
+            status.textContent = 'Sparar kampanjtext…';
+            const row = {
+              campaign_key: campaign.key,
+              title: campaignTitle,
+              story_text: storyText,
+              character_names: characterNames,
+              updated_at: new Date().toISOString()
+            };
+            const { error } = await client.from('event_campaign_texts').upsert(row, { onConflict: 'campaign_key' });
+            save.disabled = false;
+            if (error) {
+              console.error('Kampanjtext kunde inte sparas:', error);
+              status.textContent = 'Texten sparades inte: ' + error.message + '. Kontrollera event-campaign-texts.sql och adminrollen.';
+              return;
+            }
+            window.applyEventCampaignText(row);
+            campaignTextSignatures.set(campaign.key, JSON.stringify(row));
+            card.dataset.dirty = 'false';
+            status.textContent = 'Kampanjtexten sparades och delas nu med alla spelare.';
+            heading.textContent = campaignTitle;
+          });
+          card.append(heading, titleLabel, storyLabel, namesLabel, save, status);
+          host.appendChild(card);
+        });
+      }
+      async function loadCampaignTexts() {
+        const client = window.supabaseGameClient;
+        if (!client) return;
+        const { data, error } = await client.from('event_campaign_texts')
+          .select('campaign_key, title, story_text, character_names')
+          .limit(10);
+        if (error) {
+          console.error('Eventtexter kunde inte hämtas:', error.message);
+          document.querySelectorAll('.campaign-save-status').forEach((status) => {
+            if (!status.textContent) status.textContent = 'Kör supabase/event-campaign-texts.sql för att aktivera delade eventtexter.';
+          });
+          return;
+        }
+        (data || []).forEach((row) => {
+          const signature = JSON.stringify(row);
+          if (campaignTextSignatures.get(row.campaign_key) === signature) return;
+          if (typeof window.applyEventCampaignText === 'function') window.applyEventCampaignText(row);
+          campaignTextSignatures.set(row.campaign_key, signature);
+          const campaign = EVENT_CAMPAIGNS.find((item) => item.key === row.campaign_key);
+          if (campaign) fillCampaignEditor(campaign, row.title, row.story_text || '', Array.isArray(row.character_names) ? row.character_names : []);
+        });
       }
 
       async function loadEvents() {
@@ -388,12 +506,13 @@ app.get('*', (_req, res) => {
       }, true);
 
       renderEventControls();
+      renderCampaignEditors();
       let loaded = false;
       setInterval(() => {
         if (!window.supabaseGameClient) return;
-        if (!loaded) { loaded = true; void loadEvents(); void loadAnnouncement(); void loadShinyBoost(); }
+        if (!loaded) { loaded = true; void loadEvents(); void loadAnnouncement(); void loadShinyBoost(); void loadCampaignTexts(); }
       }, 400);
-      setInterval(() => { if (loaded) { void loadEvents(); void loadAnnouncement(); } }, 5000);
+      setInterval(() => { if (loaded) { void loadEvents(); void loadAnnouncement(); void loadCampaignTexts(); } }, 5000);
     })();
   `;
 
