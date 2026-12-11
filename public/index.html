@@ -321,6 +321,47 @@
       margin-top: 8px;
       background: #fff;
     }
+    .tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(15, 25, 40, .72);
+    }
+    .tutorial-overlay[hidden] { display: none; }
+    .tutorial-card {
+      width: min(560px, 100%);
+      background: linear-gradient(145deg, #fff, #f3f8ff);
+      border: 2px solid #fff;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 70px rgba(0,0,0,.32);
+    }
+    .tutorial-card h2 { margin: 0 0 8px; }
+    .tutorial-card p { line-height: 1.55; }
+    .tutorial-progress {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .tutorial-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .tutorial-focus {
+      position: relative;
+      z-index: 501 !important;
+      outline: 4px solid #f0b429 !important;
+      outline-offset: 4px;
+      border-radius: 14px;
+      scroll-margin: 24px;
+    }
     @media (max-width: 620px) {
       .advent-grid { grid-template-columns: repeat(4, minmax(54px, 1fr)); }
     }
@@ -559,11 +600,27 @@
 </head>
 <body>
   <div id="eventBanner" class="event-banner"></div>
+  <div id="tutorialOverlay" class="tutorial-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle" hidden>
+    <div class="tutorial-card">
+      <div id="tutorialProgress" class="tutorial-progress"></div>
+      <h2 id="tutorialTitle"></h2>
+      <p id="tutorialText"></p>
+      <div id="tutorialTip" class="story-line"></div>
+      <div class="tutorial-actions">
+        <button id="tutorialSkip" class="btn secondary" type="button">Hoppa över</button>
+        <div style="display:flex;gap:8px;">
+          <button id="tutorialBack" class="btn secondary" type="button">Tillbaka</button>
+          <button id="tutorialNext" class="btn blue" type="button">Nästa</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="wrap">
     <header>
       <h1>⚡ Pokémon Matteäventyr ⚡</h1>
       <p class="sub">Svara rätt, fånga Pokémon, sälja, handla och bygg ditt världstopplag.</p>
+      <button id="startTutorial" class="btn gold" type="button">🎓 Starta tutorial</button>
       <div class="stats">
         <div class="stat"><span>POÄNG</span><b id="score">0</b></div>
         <div class="stat"><span>NIVÅ</span><b id="level">1</b></div>
@@ -580,7 +637,7 @@
       </div>
     </section>
 
-    <section class="card" style="margin-top:16px; padding:18px;">
+    <section class="card" id="accountCard" data-tutorial-target="account" style="margin-top:16px; padding:18px;">
       <div id="loggedOut">
         <h2 style="margin:0 0 10px; text-align:center;">👤 Tränarkonto</h2>
         <div class="account-row">
@@ -608,7 +665,7 @@
       </div>
     </section>
 
-    <section class="game">
+    <section class="game" id="mathGame" data-tutorial-target="math">
       <img id="pokemonImg" class="pokemonImg" alt="Pokémon" />
       <div class="name" id="name">Pikachu</div>
       <div class="rarity" id="rarity">Vanlig</div>
@@ -631,7 +688,7 @@
       <div id="eventList" class="event-list"></div>
     </div>
 
-    <section class="story-box" style="margin-top:16px;">
+    <section class="story-box" id="adventCalendar" data-tutorial-target="calendar" style="margin-top:16px;">
       <h3>🎄 Julkalender</h3>
       <div id="adventStatus" style="color:var(--muted); font-weight:700;"></div>
       <div id="adventGrid" class="advent-grid"></div>
@@ -639,7 +696,7 @@
       <div id="secretGift"></div>
     </section>
 
-    <section class="story-box" style="margin-top:16px;">
+    <section class="story-box" id="christmasQuestsSection" data-tutorial-target="quests" style="margin-top:16px;">
       <h3>🎅 Juluppdrag</h3>
       <div id="christmasQuests"></div>
     </section>
@@ -657,7 +714,7 @@
       <button class="btn gold" id="claimNewYear" type="button">Hämta nyårsgåva</button>
     </section>
 
-    <section class="story-box" style="margin-top:16px;">
+    <section class="story-box" id="onlineTradeSection" data-tutorial-target="trade" style="margin-top:16px;">
       <h3>🤝 Jul-Pokémonbyte online</h3>
       <p>Skicka en Pokémon till en annan tränare och erbjud en Pokémon i utbyte. Båda behöver ett konto och servern kontrollerar att Pokémonen finns i lagret.</p>
       <div class="account-row" style="justify-content:flex-start;">
@@ -725,14 +782,14 @@
         <div class="dexGrid" id="dexGrid"></div>
       </section>
 
-      <section class="section">
+      <section class="section" id="inventorySection" data-tutorial-target="inventory">
         <h2 style="margin-top:0;">🎒 Inventory / försäljning</h2>
         <div id="inventoryList" class="list-block"></div>
       </section>
     </div>
 
     <div class="grid">
-      <section class="section">
+      <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
         <h2 style="margin-top:0;">🏆 Leaderboard</h2>
         <div class="tabs">
           <button class="tab leaderboard-tab active" data-board="money">Pengar</button>
@@ -1521,6 +1578,7 @@
       showBanner(`Välkommen ${name}!`);
       saveProgress();
       renderAdventCalendar();
+      setTimeout(maybeStartTutorial, 450);
     }
 
     async function createAccount() {
@@ -1956,6 +2014,126 @@
       document.body.appendChild(snow);
     }
 
+    const TUTORIAL_STEPS = [
+      {
+        title: 'Välkommen till Pokémon Matteäventyr!',
+        text: 'Här tränar du matte, fångar Pokémon och samlar julbelöningar. Ditt spel sparas för tränarkontot du är inloggad på.',
+        tip: 'Tips: använd alltid ditt eget konto och logga ut när du byter spelare.',
+        target: 'account'
+      },
+      {
+        title: 'Svara och fånga',
+        text: 'Räkna ut svaret och välj rätt alternativ. Rätt svar ger poäng, pengar och Pokémon. Ju mer du spelar, desto högre blir din nivå.',
+        tip: 'Du kan byta räknesätt med knappen under frågan.',
+        target: 'math'
+      },
+      {
+        title: 'Bygg ditt lag',
+        text: 'Pokémon du fångar hamnar i inventory. Där kan du sälja dem. Battle och det vanliga Trade-systemet hittar du längre ner på sidan.',
+        tip: 'Pokédex visar vad du har fångat och vad som fortfarande saknas.',
+        target: 'inventory'
+      },
+      {
+        title: 'Öppna julkalendern',
+        text: 'Öppna dagens lucka och hämta dess jul-Pokémon och mynt. Missade luckor kan hämtas senare under december, en gång per konto och år.',
+        tip: 'Luckor i följd ger bonusar. Öppna alla 24 för titeln Julmästare och den hemliga luckan!',
+        target: 'calendar'
+      },
+      {
+        title: 'Klara juluppdrag',
+        text: 'Gör matteuppdrag, samla jul-Pokémon och bygg särskilda set för extra belöningar. Välj en stark Pokémon i Battle-menyn för att möta Grinch-Gengar.',
+        tip: 'En sällsynt shiny kan dyka upp i kalendern. Nyårsgåvan visas i början av januari.',
+        target: 'quests'
+      },
+      {
+        title: 'Byt med andra tränare',
+        text: 'Välj en Pokémon att erbjuda, skriv mottagarens tränarnamn och välj vilken Pokémon du vill ha tillbaka. Mottagaren kan acceptera eller tacka nej.',
+        tip: 'Onlinebyten kräver att projektägaren först kör supabase/christmas-trades.sql. Pokémonen reserveras medan förslaget väntar.',
+        target: 'trade'
+      },
+      {
+        title: 'Följ dina framsteg',
+        text: 'Leaderboard visar tränare med mest pengar, speltid och flest fångade Pokémon. Du kan starta om den här tutorialen när du vill med knappen högst upp.',
+        tip: 'Lycka till, tränare — och god jul! 🎄',
+        target: 'leaderboard'
+      }
+    ];
+    let tutorialStep = 0;
+
+    function tutorialStorageKey() {
+      const identity = window.supabaseGameUserId || String(currentUser || 'guest').trim().toLowerCase();
+      return `pokemon_matte_tutorial_seen_v1_${identity}`;
+    }
+
+    function renderTutorialStep() {
+      const step = TUTORIAL_STEPS[tutorialStep];
+      const overlay = $('tutorialOverlay');
+      if (!step || !overlay) return;
+      document.querySelectorAll('.tutorial-focus').forEach((element) => element.classList.remove('tutorial-focus'));
+      $('tutorialProgress').textContent = `Steg ${tutorialStep + 1} av ${TUTORIAL_STEPS.length}`;
+      $('tutorialTitle').textContent = step.title;
+      $('tutorialText').textContent = step.text;
+      $('tutorialTip').textContent = step.tip;
+      $('tutorialBack').disabled = tutorialStep === 0;
+      $('tutorialNext').textContent = tutorialStep === TUTORIAL_STEPS.length - 1 ? 'Klart' : 'Nästa';
+      const target = document.querySelector(`[data-tutorial-target="${step.target}"]`);
+      if (target) {
+        target.classList.add('tutorial-focus');
+        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      }
+    }
+
+    function startTutorial() {
+      tutorialStep = 0;
+      $('tutorialOverlay').hidden = false;
+      renderTutorialStep();
+      $('tutorialNext').focus();
+    }
+
+    function finishTutorial() {
+      $('tutorialOverlay').hidden = true;
+      document.querySelectorAll('.tutorial-focus').forEach((element) => element.classList.remove('tutorial-focus'));
+      try { localStorage.setItem(tutorialStorageKey(), 'done'); }
+      catch (error) { console.error('Tutorialstatus kunde inte sparas:', error); }
+      $('startTutorial').focus();
+    }
+
+    function maybeStartTutorial() {
+      try {
+        if (!localStorage.getItem(tutorialStorageKey())) startTutorial();
+      } catch (error) {
+        console.error('Tutorialstatus kunde inte läsas:', error);
+        startTutorial();
+      }
+    }
+
+    function bindTutorial() {
+      $('startTutorial').addEventListener('click', startTutorial);
+      $('tutorialNext').addEventListener('click', () => {
+        if (tutorialStep === TUTORIAL_STEPS.length - 1) return finishTutorial();
+        tutorialStep += 1;
+        renderTutorialStep();
+      });
+      $('tutorialBack').addEventListener('click', () => {
+        if (tutorialStep === 0) return;
+        tutorialStep -= 1;
+        renderTutorialStep();
+      });
+      $('tutorialSkip').addEventListener('click', finishTutorial);
+      document.addEventListener('keydown', (event) => {
+        if ($('tutorialOverlay').hidden) return;
+        if (event.key === 'Escape') finishTutorial();
+        if (event.key === 'ArrowRight' && tutorialStep < TUTORIAL_STEPS.length - 1) {
+          tutorialStep += 1;
+          renderTutorialStep();
+        }
+        if (event.key === 'ArrowLeft' && tutorialStep > 0) {
+          tutorialStep -= 1;
+          renderTutorialStep();
+        }
+      });
+    }
+
     function bindUI() {
       $('togglePassword').addEventListener('click', () => {
         const input = $('password');
@@ -2030,6 +2208,7 @@
       $('battleButton').addEventListener('click', handleBattle);
       $('fightGrinch').addEventListener('click', fightGrinch);
       $('claimNewYear').addEventListener('click', claimNewYearGift);
+      bindTutorial();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && currentUser) {
           playSeconds += 1;
