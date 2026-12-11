@@ -73,6 +73,11 @@
   </section>
 
   <section>
+    <h2>Lucas Event</h2>
+    <p>När <strong>Lucas Event</strong> är aktivt finns det 0,55 % chans per Pokémon-rullning att fånga Lucas. Admin/owner kan starta och stänga av eventet från Events-fliken.</p>
+  </section>
+
+  <section>
     <h2>Jul-Event och julkalender</h2>
     <p>Jul-Eventet kan startas och stängas från Events-fliken i adminpanelen. När det är aktivt kan Jul-Pikachu, Paket-Delibird, Vinter-Snover och Mistel-Eevee dyka upp som eventfångster. Julkalenderns Pokémon är exklusiva för sina luckor och droppar inte från eventet.</p>
     <p>Julkalenderns luckor 1–24 ger custom Pokémon som Tomte-Snorlax, Pepparkaka-Goomy, Stjärngosse-Squirtle, Olle-Bulle-Fuecoco, Pikachu med tomteluva och Jultomte-Arceus. Luckor ger också stora myntbelöningar.</p>
@@ -86,6 +91,7 @@
       <li>Projektet behöver tabellerna <code>game_events</code>, <code>game_announcements</code> och <code>game_settings</code>, med RLS-policyer som tillåter läsning för spelare och ändring endast för admin/owner.</li>
       <li>SQL-filerna i projektmappen <code>supabase/</code> beskriver tabeller och policyer. Kör den relevanta SQL-filen i Supabase SQL Editor.</li>
       <li>Onlinebyten kräver att <code>supabase/christmas-trades.sql</code> körs. Den skapar ett kontobundet Pokémon-lager och RPC-funktioner som reserverar och genomför byten.</li>
+      <li>För att ge roller till Olle och Lucas: skapa båda kontona först och kör sedan <code>supabase/olle-lucas-roles.sql</code> i SQL Editor.</li>
       <li>Kontrollera att värdplattformen har <code>SUPABASE_URL</code> och <code>SUPABASE_ANON_KEY</code> (eller <code>SUPABASE_PUBLISHABLE_KEY</code>) satta.</li>
       <li>Vänta på lyckad deploy. Gör sedan en hård omladdning: Windows/Linux <code>Ctrl+Shift+R</code>, Mac <code>Cmd+Shift+R</code>.</li>
     </ol>

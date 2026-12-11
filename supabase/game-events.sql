@@ -41,6 +41,7 @@ insert into public.game_events (event_key, label, active, rate)
 values
   ('christmas', 'Jul-Event', false, 2),
   ('olle', 'Olle Event', false, 0.01),
+  ('lucas', 'Lucas Event', false, 0.55),
   ('william', 'William Event', false, 0.5),
   ('linnea', 'Linnea Event', false, 3),
   ('theo', 'Theo Event', false, 0.1),
