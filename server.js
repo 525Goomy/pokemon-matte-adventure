@@ -193,12 +193,18 @@ app.get('*', (_req, res) => {
       const eventsBox = document.createElement('div');
       eventsBox.id = 'eventsTabPanel';
       eventsBox.className = 'admin-box';
-      eventsBox.innerHTML = '<h3>🎉 Events och shiny boost</h3><p>Event ändras globalt. Vida har 2 % chans per Pokémon-rullning när eventet är aktivt.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="12" max="100" step="1" value="12" style="width:100%"><small>Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small>';
+      eventsBox.innerHTML = '<h3>🎉 Globala eventinställningar</h3><p>Starta eller pausa kampanjer för alla spelare och justera sannolikheten för eventfångst per Pokémon-rullning. Ändringar sparas i Supabase.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="12" max="100" step="1" value="12" style="width:100%"><small>Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small>';
       panel.appendChild(eventsBox);
+      const campaignBox = document.createElement('div');
+      campaignBox.id = 'campaignsTabPanel';
+      campaignBox.className = 'admin-box';
+      campaignBox.innerHTML = '<h3>📚 Kampanjledning</h3><p>Två textbaserade originalkampanjer med egna figurer, berättelsekapitel och eventbelöningar. Starta och justera dem under fliken Events.</p><div id="adminCampaignCards" class="campaign-grid"></div><div class="story-line">Tips: håll sannolikheten låg om du har flera events aktiva samtidigt.</div>';
+      panel.appendChild(campaignBox);
       const tabs = [
         { id: 'messages', label: '📢 Meddelande', element: announcementBox },
         { id: 'pokemon', label: '🌟 Pokémon', element: spawnBox },
-        { id: 'events', label: '🎉 Events', element: eventsBox }
+        { id: 'events', label: '🎉 Events', element: eventsBox },
+        { id: 'campaigns', label: '📚 Kampanjer', element: campaignBox }
       ];
       function selectTab(id) {
         tabs.forEach((tab) => {
@@ -277,6 +283,10 @@ app.get('*', (_req, res) => {
           row.append(label, rate, toggle);
           host.appendChild(row);
         });
+        if (typeof window.renderEventCampaigns === 'function') {
+          window.renderEventCampaigns(document.getElementById('adminCampaignCards'), true);
+          window.renderEventCampaigns(document.getElementById('eventCampaignCards'));
+        }
       }
 
       async function loadEvents() {
@@ -361,6 +371,11 @@ app.get('*', (_req, res) => {
         if (!button) return;
         if (!currentUser) { event.preventDefault(); event.stopImmediatePropagation(); alert('Logga in på kontot som ska få Pokémonen först.'); return; }
         if (!isPrivileged()) { event.preventDefault(); event.stopImmediatePropagation(); alert('Endast admin/owner kan spawna Pokémon.'); return; }
+        const amount = Number(document.getElementById('spawnCount')?.value || 1);
+        if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
+          event.preventDefault(); event.stopImmediatePropagation(); alert('Ange ett heltal mellan 1 och 100 Pokémon.');
+          return;
+        }
         const query = String(document.getElementById('spawnSearch')?.value || '').trim().toLowerCase();
         const chosen = mons.find((monster) => monster.n.toLowerCase() === query || String(monster.id).toLowerCase() === query);
         if (chosen?.eventSpawnOnly && !EVENT_CONFIG[chosen.event]?.active) {

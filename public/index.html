@@ -234,6 +234,33 @@
       color: var(--gold);
       font-size: 16px;
     }
+    .campaign-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .campaign-card {
+      background: linear-gradient(145deg, #f8f6ff, #eef7ff);
+      border: 1px solid #dce5fb;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .campaign-card h3 { margin: 0 0 6px; }
+    .campaign-card p { line-height: 1.5; }
+    .campaign-status {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 9px;
+      background: #e8edf4;
+      color: #536174;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .campaign-status.active { background: #d9f8e9; color: #16794f; }
+    .campaign-chapters { padding-left: 20px; line-height: 1.55; }
+    .campaign-cast { display: grid; gap: 7px; margin-top: 10px; }
+    .campaign-cast-row { background: #fff; border: 1px solid #e8edf6; border-radius: 10px; padding: 8px 10px; }
     .event-list {
       display: grid;
       gap: 8px;
@@ -593,6 +620,7 @@
       .stats { grid-template-columns: repeat(2,1fr); }
       .grid { grid-template-columns: 1fr; }
       .mission-grid { grid-template-columns: 1fr; }
+      .campaign-grid { grid-template-columns: 1fr; }
       .dexGrid { grid-template-columns: repeat(3,1fr); }
       .answers { grid-template-columns: 1fr; }
     }
@@ -701,6 +729,12 @@
       <div id="christmasQuests"></div>
     </section>
 
+    <section class="section" id="eventCampaignsSection">
+      <h2 style="margin-top:0;">📚 Eventkampanjer</h2>
+      <p class="sub">Två originalberättelser med egna figurer. När en admin startar en kampanj kan dess figurer dyka upp när du svarar på frågor.</p>
+      <div id="eventCampaignCards" class="campaign-grid"></div>
+    </section>
+
     <section class="story-box" style="margin-top:16px;">
       <h3>👹 Grinch-Gengar</h3>
       <p>Välj en Pokémon i Battle-menyn och utmana Grinch-Gengar. Vinnaren får en sällsynt julbelöning!</p>
@@ -764,6 +798,7 @@
           <div class="account-row" style="justify-content:flex-start;">
             <input id="spawnSearch" list="spawnSuggestions" placeholder="# eller namn" style="flex:1;" />
             <datalist id="spawnSuggestions"></datalist>
+            <label style="display:flex;align-items:center;gap:5px;">Antal <input id="spawnCount" type="number" min="1" max="100" step="1" value="1" style="width:82px;" /></label>
             <label style="display:flex; align-items:center; gap:5px;">
               <input type="checkbox" id="spawnShiny" /> Shiny
             </label>
@@ -877,6 +912,14 @@
       { id: 'manna', n: 'Manna', event: 'manna', rarity: '💫 Manna Event', value: 1000 },
       { id: 'tilda', n: 'Tilda', event: 'tilda', rarity: '🌼 Tilda Event', value: 950 },
       { id: 'bob', n: 'Bob', event: 'bob', rarity: '💥 Bob Event', value: 1700 },
+      { id: 'flicker-finn', n: 'Flimmer-Finn', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 4200 },
+      { id: 'null-owl-nova', n: 'Nollugglan Nova', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 5200 },
+      { id: 'signal-stag-sol', n: 'Signalhjorten Sol', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 6800 },
+      { id: 'static-warden-vex', n: 'Brusväktaren Vex', event: 'glitchfall', eventSpawnOnly: true, rarity: '🌊 Glitchhavet', value: 9000 },
+      { id: 'echo-koi-eko', n: 'Ekofisken Eko', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 4200 },
+      { id: 'metronome-moth-mio', n: 'Metronommalen Mio', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 5200 },
+      { id: 'pulse-ram-rytm', n: 'Pulsväduren Rytm', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 6800 },
+      { id: 'quiet-wolf-vilo', n: 'Tystnadsvargen Vilo', event: 'rhythmrush', eventSpawnOnly: true, rarity: '🎼 Resonansrummet', value: 9000 },
       { id: 'olle', n: 'Olle', event: 'olle', eventSpawnOnly: true, rarity: '🍞 Olle Event', value: 12000 },
       { id: 'lucas', n: 'Lucas', event: 'lucas', eventSpawnOnly: true, rarity: '🌟 Lucas Event', value: 10000 },
       { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
@@ -960,8 +1003,115 @@
       ] },
       bob: { label: 'Bob Event', active: false, rate: 0.5, rewards: [
         { id: 'bob', name: 'Bob', chance: 100 }
+      ] },
+      glitchfall: { label: 'Glitchhavet: Den vita sprickan', active: false, rate: 2, rewards: [
+        { id: 'flicker-finn', name: 'Flimmer-Finn', chance: 40 },
+        { id: 'null-owl-nova', name: 'Nollugglan Nova', chance: 30 },
+        { id: 'signal-stag-sol', name: 'Signalhjorten Sol', chance: 20 },
+        { id: 'static-warden-vex', name: 'Brusväktaren Vex', chance: 10 }
+      ] },
+      rhythmrush: { label: 'Resonansrummet: Hjärtats takt', active: false, rate: 2, rewards: [
+        { id: 'echo-koi-eko', name: 'Ekofisken Eko', chance: 40 },
+        { id: 'metronome-moth-mio', name: 'Metronommalen Mio', chance: 30 },
+        { id: 'pulse-ram-rytm', name: 'Pulsväduren Rytm', chance: 20 },
+        { id: 'quiet-wolf-vilo', name: 'Tystnadsvargen Vilo', chance: 10 }
       ] }
     };
+
+    const EVENT_CAMPAIGNS = [
+      {
+        key: 'glitchfall',
+        title: 'Glitchhavet: Den vita sprickan',
+        summary: 'En blek spricka har öppnat sig över Kartografens kust. Den äter upp vägskyltar, minnen och till sist själva vägarna. Fyra väktare försöker hålla kartan hel medan den förändras under deras fötter.',
+        chapters: [
+          'Kapitel 1 – Kustlinjen: Flimmer-Finn hittar en stig som bara syns när ingen tittar direkt på den.',
+          'Kapitel 2 – De saknade rutorna: Nollugglan Nova räknar tomrummen och upptäcker att sprickan följer ett mönster.',
+          'Kapitel 3 – Signalen: Signalhjorten Sol leder de vilsekomna genom dimman, men Brusväktaren Vex vaktar den enda bron.',
+          'Final – Kartan minns: Samla väktarna genom eventets fångster. När deras signaler möts ritas en ny, säker kustlinje.'
+        ],
+        cast: [
+          ['flicker-finn', 'Flimmer-Finn', 'En nyfiken stigfinnare som kan se vägar mellan två blinkningar.'],
+          ['null-owl-nova', 'Nollugglan Nova', 'En lugn mönsterläsare som hittar mening i tomma rutor.'],
+          ['signal-stag-sol', 'Signalhjorten Sol', 'En vägvisare vars horn lyser när någon behöver hjälp.'],
+          ['static-warden-vex', 'Brusväktaren Vex', 'En envis brovakt som lär sig skilja varning från oväsen.']
+        ]
+      },
+      {
+        key: 'rhythmrush',
+        title: 'Resonansrummet: Hjärtats takt',
+        summary: 'I ett övergivet observatorium har varje ljud tystnat. En långsam puls hörs ändå under golvet. Eko, Mio, Rytm och Vilo måste hitta takten som håller deras värld samman – utan att låta allt gå i samma takt.',
+        chapters: [
+          'Kapitel 1 – Den första tonen: Ekofisken Eko följer en ton genom observatoriets vattenfyllda salar.',
+          'Kapitel 2 – Mätaren: Metronommalen Mio upptäcker att tystnaden har ett eget tempo.',
+          'Kapitel 3 – Hjärtats takt: Pulsväduren Rytm väcker de slocknade instrumenten, men varje instrument spelar olika.',
+          'Final – Pausen mellan slagen: Tystnadsvargen Vilo visar att en paus inte är slutet på musiken. Lär gruppen lyssna tillsammans.'
+        ],
+        cast: [
+          ['echo-koi-eko', 'Ekofisken Eko', 'En upptäckare som kan bära en melodi genom vatten och väggar.'],
+          ['metronome-moth-mio', 'Metronommalen Mio', 'En noggrann uppfinnare som mäter rytmer i sina vingrörelser.'],
+          ['pulse-ram-rytm', 'Pulsväduren Rytm', 'En modig trummare som får sovande maskiner att vakna.'],
+          ['quiet-wolf-vilo', 'Tystnadsvargen Vilo', 'En eftertänksam väktare som lär de andra värdet av vila.']
+        ]
+      }
+    ];
+
+    function renderEventCampaigns(host, adminMode = false) {
+      if (!host) return;
+      host.replaceChildren();
+      EVENT_CAMPAIGNS.forEach((campaign) => {
+        const config = EVENT_CONFIG[campaign.key];
+        const card = document.createElement('article');
+        card.className = 'campaign-card';
+        const heading = document.createElement('h3');
+        heading.textContent = campaign.title;
+        const status = document.createElement('span');
+        status.className = `campaign-status${config.active ? ' active' : ''}`;
+        status.textContent = config.active ? 'Pågår globalt' : 'Pausat';
+        const collection = document.createElement('p');
+        const caughtCount = campaign.cast.filter(([id]) => hasInventory(id)).length;
+        collection.textContent = `Samlade eventfigurer: ${caughtCount}/${campaign.cast.length}`;
+        const summary = document.createElement('p');
+        summary.textContent = campaign.summary;
+        const details = document.createElement('details');
+        const summaryLine = document.createElement('summary');
+        summaryLine.textContent = 'Läs hela berättelsen och möt figurerna';
+        const chapters = document.createElement('ol');
+        chapters.className = 'campaign-chapters';
+        campaign.chapters.forEach((chapter) => {
+          const item = document.createElement('li');
+          item.textContent = chapter;
+          chapters.appendChild(item);
+        });
+        const cast = document.createElement('div');
+        cast.className = 'campaign-cast';
+        campaign.cast.forEach(([, name, description]) => {
+          const row = document.createElement('div');
+          row.className = 'campaign-cast-row';
+          const title = document.createElement('strong');
+          title.textContent = name;
+          const text = document.createElement('div');
+          text.textContent = description;
+          row.append(title, text);
+          cast.appendChild(row);
+        });
+        details.append(summaryLine, chapters, cast);
+        card.append(heading, status, collection, summary, details);
+        if (adminMode) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn secondary';
+          button.style.marginTop = '12px';
+          button.textContent = 'Öppna eventinställningar';
+          button.addEventListener('click', () => {
+            document.querySelector('[data-admin-tab="events"]')?.click();
+            document.getElementById('eventsTabPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          card.appendChild(button);
+        }
+        host.appendChild(card);
+      });
+    }
+    window.renderEventCampaigns = renderEventCampaigns;
 
     let mons = [];
     let currentUser = null;
@@ -1208,6 +1358,8 @@
       renderTradeOptions();
       checkChristmasCollectionSets();
       renderChristmasQuests();
+      renderEventCampaigns($('eventCampaignCards'));
+      renderEventCampaigns($('adminCampaignCards'), true);
       saveProgress();
     };
 
@@ -1350,7 +1502,7 @@
     function rollPokemon() {
       const eventReward = maybeTriggerEventReward();
       if (eventReward) {
-        return { id: eventReward.id, name: eventReward.name, shiny: false, rarity: '✨ Event', custom: true };
+        return { id: eventReward.id, name: eventReward.name, shiny: false, rarity: '✨ Event', custom: true, eventKey: eventReward.eventKey };
       }
       if (!mons.length) {
         mons = [...FALLBACK_MONS];
@@ -1388,6 +1540,13 @@
         $('msg').className = 'msg good';
         btn.style.background = '#d9f8e9';
         pushEvent(`Ny fångst: ${realPokemonName} (${quantity} totalt).`, 'good');
+        if (currentPokemon.eventKey) {
+          const campaign = EVENT_CAMPAIGNS.find((item) => item.key === currentPokemon.eventKey);
+          const chapterIndex = campaign?.cast.findIndex(([pokemonId]) => pokemonId === realPokemonId) ?? -1;
+          if (campaign && chapterIndex >= 0) pushEvent(campaign.chapters[chapterIndex], 'info');
+          renderEventCampaigns($('eventCampaignCards'));
+          renderEventCampaigns($('adminCampaignCards'), true);
+        }
       } else {
         streak = 0;
         score = Math.max(0, score - 4);
@@ -2219,22 +2378,27 @@
         const text = $('spawnSearch').value.trim();
         const find = mons.find(m => m.n.toLowerCase() === text.toLowerCase() || String(m.id) === text);
         const shiny = $('spawnShiny').checked;
+        const amount = Number($('spawnCount').value);
+        if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
+          $('spawnResult').textContent = 'Ange ett heltal mellan 1 och 100.';
+          return;
+        }
         if (!find) {
           $('spawnResult').textContent = 'Kunde inte hitta Pokémonen.';
           return;
         }
         if (shiny) {
-          shinyInventory[find.id] = (shinyInventory[find.id] || 0) + 1;
+          shinyInventory[find.id] = (shinyInventory[find.id] || 0) + amount;
         } else {
-          inventory[find.id] = (inventory[find.id] || 0) + 1;
+          inventory[find.id] = (inventory[find.id] || 0) + amount;
         }
-        $('spawnResult').textContent = `${find.n} ${shiny ? 'shiny' : ''} har spawnat.`;
+        $('spawnResult').textContent = `${amount} ${shiny ? 'shiny ' : ''}${find.n} har spawnat.`;
         renderDex();
         renderInventory();
         renderTradeOptions();
-        pushEvent(`Admin spawnade ${find.n}.`, 'good');
+        pushEvent(`Admin spawnade ${amount} ${shiny ? 'shiny ' : ''}${find.n}.`, 'good');
         saveProgress();
-        $('spawnResult').textContent = `${find.n} ${shiny ? 'shiny ' : ''}har spawnat till kontot ${currentUser}.`;
+        $('spawnResult').textContent = `${amount} ${shiny ? 'shiny ' : ''}${find.n} har spawnat till kontot ${currentUser}.`;
       });
       $('dexSearch').addEventListener('input', renderDex);
       $('dexPageSize').addEventListener('change', renderDex);
@@ -2278,6 +2442,7 @@
     seedWorldBoard();
     bindUI();
     renderEventControls();
+    renderEventCampaigns($('eventCampaignCards'));
     renderAdventCalendar();
     renderChristmasQuests();
     renderNewYearEpiloque();
@@ -2288,6 +2453,7 @@
     updateRoleUI();
     loadAllMons();
     loadProgress();
+    renderEventCampaigns($('eventCampaignCards'));
     renderTradeOptions();
     renderLeaderBoard();
     makeQuestion();
