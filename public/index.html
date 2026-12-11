@@ -285,8 +285,48 @@
       color: #64748b;
       font-weight: 800;
     }
+    .winter-snow {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: #b7d9f5;
+      opacity: .7;
+      animation: snowfall linear infinite;
+    }
+    @keyframes snowfall {
+      to { transform: translate3d(35px, 110vh, 0) rotate(360deg); }
+    }
+    .winter-mode .wrap { position: relative; z-index: 2; }
+    .winter-mode .card,
+    .winter-mode .section {
+      box-shadow: 0 12px 28px rgba(67, 117, 163, .14);
+    }
+    .christmas-quest {
+      background: linear-gradient(135deg, #f3fbff, #fff7eb);
+      border: 1px solid #dcebf7;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 9px;
+    }
+    .trade-offer {
+      border: 1px solid #dfeaf9;
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+      background: #fff;
+    }
     @media (max-width: 620px) {
       .advent-grid { grid-template-columns: repeat(4, minmax(54px, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .snowflake { display: none; }
+      .advent-door { transition: none; }
     }
     .event-item {
       background: linear-gradient(180deg, #ffffff, #f3f7ff);
@@ -595,6 +635,43 @@
       <h3>🎄 Julkalender</h3>
       <div id="adventStatus" style="color:var(--muted); font-weight:700;"></div>
       <div id="adventGrid" class="advent-grid"></div>
+      <div id="adventMilestone" style="margin-top:10px;font-weight:900;"></div>
+      <div id="secretGift"></div>
+    </section>
+
+    <section class="story-box" style="margin-top:16px;">
+      <h3>🎅 Juluppdrag</h3>
+      <div id="christmasQuests"></div>
+    </section>
+
+    <section class="story-box" style="margin-top:16px;">
+      <h3>👹 Grinch-Gengar</h3>
+      <p>Välj en Pokémon i Battle-menyn och utmana Grinch-Gengar. Vinnaren får en sällsynt julbelöning!</p>
+      <button class="btn blue" id="fightGrinch" type="button">Utmana Grinch-Gengar</button>
+      <span id="grinchStatus" style="margin-left:8px;font-weight:800;"></span>
+    </section>
+
+    <section class="story-box" id="newYearEpiloque" style="display:none;margin-top:16px;">
+      <h3>🎆 Nyårsepilog</h3>
+      <p>Fira det nya året med en sista present från julens Pokémon!</p>
+      <button class="btn gold" id="claimNewYear" type="button">Hämta nyårsgåva</button>
+    </section>
+
+    <section class="story-box" style="margin-top:16px;">
+      <h3>🤝 Jul-Pokémonbyte online</h3>
+      <p>Skicka en Pokémon till en annan tränare och erbjud en Pokémon i utbyte. Båda behöver ett konto och servern kontrollerar att Pokémonen finns i lagret.</p>
+      <div class="account-row" style="justify-content:flex-start;">
+        <select id="onlineTradeGive" aria-label="Pokémon att erbjuda"></select>
+        <input id="onlineTradeUser" maxlength="24" placeholder="Tränarnamn" aria-label="Mottagarens tränarnamn">
+        <input id="onlineTradeWant" list="spawnSuggestions" maxlength="60" placeholder="Pokémon du vill ha" aria-label="Önskad Pokémon">
+        <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="onlineTradeWantShiny"> Shiny</label>
+        <button class="btn purple" id="sendOnlineTrade" type="button">Skicka bytesförslag</button>
+      </div>
+      <div id="onlineTradeStatus" role="status" style="margin-top:8px;font-weight:700;"></div>
+      <h4>Inkomna bytesförslag</h4>
+      <div id="onlineTradeInbox"></div>
+      <h4>Skickade bytesförslag</h4>
+      <div id="onlineTradeOutbox"></div>
     </section>
 
     <div class="mission-grid">
@@ -729,6 +806,10 @@
       { id: 'manna', n: 'Manna', event: 'manna', rarity: '💫 Manna Event', value: 1000 },
       { id: 'tilda', n: 'Tilda', event: 'tilda', rarity: '🌼 Tilda Event', value: 950 },
       { id: 'bob', n: 'Bob', event: 'bob', rarity: '💥 Bob Event', value: 1700 },
+      { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
+      { id: 'snowman-ditto', n: 'Snögubbe-Ditto', event: 'christmas', rarity: '⛄ Juluppdrag', value: 6500 },
+      { id: 'frosty-mew', n: 'Frosty-Mew', event: 'christmas', rarity: '🌟 Hemlig julgåva', value: 25000 },
+      { id: 'new-year-eevee', n: 'Nyårs-Eevee', event: 'christmas', rarity: '🎆 Nyår', value: 9000 },
       { id: 'king-king-king', n: 'King King King', event: 'rank', rarity: '👑 Rank Reward', value: 100000 },
       { id: 'pikachu-rank', n: 'Pikachu Rank', event: 'rank', rarity: '🥇 Rank Reward', value: 5000 }
     ];
@@ -816,6 +897,10 @@
     let inventory = {};
     let shinyInventory = {};
     let adventClaims = {};
+    let christmasQuestClaims = {};
+    let holidayMilestones = {};
+    let holidayClaimedYear = null;
+    let newYearClaimedYear = null;
     let currentPokemon = null;
     let answer = null;
     let activeBoard = 'money';
@@ -835,6 +920,15 @@
       if (mon) return { ...mon, id: mon.id, custom: false, baseValue: 120 + (mon.id * 3) };
       return { id: 25, n: 'Pikachu', custom: false, baseValue: 120 };
     }
+
+    window.resolvePokemonId = function resolvePokemonId(value) {
+      const text = String(value || '').trim().toLowerCase();
+      const mon = mons.find((pokemon) => pokemon.n.toLowerCase() === text || String(pokemon.id).toLowerCase() === text);
+      return mon ? String(mon.id) : null;
+    };
+    window.getPokemonName = function getPokemonName(value) {
+      return getPokemonMeta(value).n;
+    };
 
     function traitForPokemon(id) {
       const seed = typeof id === 'string' ? id.length + id.charCodeAt(0) : Number(id);
@@ -882,6 +976,10 @@
             'christmas-star-comfey': '#f3c95f',
             'royal-reindeer-charizard': '#f08a3c',
             'arctic-santa-arceus': '#fff0a6',
+            'grinch-gengar': '#70ad47',
+            'snowman-ditto': '#9ddcf3',
+            'frosty-mew': '#b8efff',
+            'new-year-eevee': '#f5d96a',
             'linnea': '#f58ac7',
             'theo-king': '#5d8cff',
             'ellen': '#f6bd60',
@@ -959,7 +1057,9 @@
       $('money').textContent = `${money} 💰`;
       $('playtime').textContent = `${Math.floor(playSeconds / 60)}m`;
       const badge = ['🏅 Nybörjartränare', '🥉 Matteutmanare', '🥈 Supertränare', '🥇 Pokémonmästare', '👑 Matte-KING'];
-      $('badge').textContent = badge[Math.min(4, Math.floor(score / 120))];
+      const calendarYear = new Date().getFullYear();
+      const openedDoors = Array.from({ length: 24 }, (_, i) => adventClaims[`${calendarYear}-${i + 1}`]).filter(Boolean).length;
+      $('badge').textContent = currentUser && openedDoors === 24 ? '🎄 Julmästare' : badge[Math.min(4, Math.floor(score / 120))];
       $('rankBadge').textContent = getRankBadge();
     }
 
@@ -1003,16 +1103,32 @@
         inventory,
         shinyInventory,
         adventClaims,
+        christmasQuestClaims,
+        holidayMilestones,
+        holidayClaimedYear,
+        newYearClaimedYear,
         currentRole,
         wins: 0,
         losses: 0
       };
     }
+    window.getPlayerSave = getPlayerSave;
+    window.replacePlayerInventory = function replacePlayerInventory(regular, shiny) {
+      inventory = regular && typeof regular === 'object' ? regular : {};
+      shinyInventory = shiny && typeof shiny === 'object' ? shiny : {};
+      renderDex();
+      renderInventory();
+      renderTradeOptions();
+      checkChristmasCollectionSets();
+      renderChristmasQuests();
+      saveProgress();
+    };
 
     function saveProgress() {
       if (!currentUser) return;
       const save = getPlayerSave();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      if (typeof window.schedulePokemonInventorySync === 'function') window.schedulePokemonInventorySync();
       updateLeaderboardFromCurrent();
       updateStats();
       renderInventory();
@@ -1043,6 +1159,10 @@
         inventory = state.inventory || {};
         shinyInventory = state.shinyInventory || {};
         adventClaims = state.adventClaims || {};
+        christmasQuestClaims = state.christmasQuestClaims || {};
+        holidayMilestones = state.holidayMilestones || {};
+        holidayClaimedYear = state.holidayClaimedYear || null;
+        newYearClaimedYear = state.newYearClaimedYear || null;
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
           $('loggedIn').classList.remove('hidden');
@@ -1148,7 +1268,9 @@
       if (!mons.length) {
         mons = [...FALLBACK_MONS];
       }
-      const p = mons[rand(0, mons.length - 1)] || FALLBACK_MONS[0] || { id: 25, n: 'Pikachu' };
+      const standardMons = mons.filter((pokemon) => !pokemon.event);
+      const pool = standardMons.length ? standardMons : FALLBACK_MONS;
+      const p = pool[rand(0, pool.length - 1)] || FALLBACK_MONS[0] || { id: 25, n: 'Pikachu' };
       const shiny = Math.random() < 0.12;
       return { id: p.id, name: p.n, shiny, rarity: shiny ? '✨ Shiny' : 'Vanlig' };
     }
@@ -1196,6 +1318,8 @@
       renderInventory();
       saveProgress();
       checkTopThreeReward();
+      checkChristmasCollectionSets();
+      renderChristmasQuests();
       setTimeout(() => makeQuestion(), 700);
     }
 
@@ -1290,6 +1414,7 @@
       const all = [...entries.map(([id, count]) => ({ id, count, shiny: false })), ...shinyEntries.map(([id, count]) => ({ id, count, shiny: true }))];
       if (!all.length) {
         list.innerHTML = '<div class="row-item"><div><strong>Tomt lager</strong><small>Fånga en Pokémon för att börja sälja.</small></div></div>';
+        renderTradeOptions();
         return;
       }
 
@@ -1311,6 +1436,7 @@
       list.querySelectorAll('[data-sell]').forEach(button => {
         button.addEventListener('click', () => sellPokemon(button.dataset.sell, button.dataset.shiny === '1'));
       });
+      renderTradeOptions();
     }
 
     function sellPokemon(id, shiny) {
@@ -1412,6 +1538,10 @@
       currentPassword = null;
       currentRole = 'player';
       adventClaims = {};
+      christmasQuestClaims = {};
+      holidayMilestones = {};
+      holidayClaimedYear = null;
+      newYearClaimedYear = null;
       $('loggedIn').classList.add('hidden');
       $('loggedOut').classList.remove('hidden');
       $('adminPanel').classList.remove('visible');
@@ -1488,6 +1618,8 @@
       }).join('');
       tradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
       battleSelect.innerHTML = options || '<option value="">Inga Pokémon</option>';
+      const onlineTradeGive = $('onlineTradeGive');
+      if (onlineTradeGive) onlineTradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
     }
 
     function handleTrade() {
@@ -1550,12 +1682,17 @@
       const isDecember = now.getMonth() === 11;
       const today = now.getDate();
       const claimedCount = Array.from({ length: 24 }, (_, i) => adventClaims[`${year}-${i + 1}`]).filter(Boolean).length;
+      const longestStreak = getAdventLongestStreak(year);
 
       status.textContent = !currentUser
         ? 'Logga in för att öppna din julkalender.'
         : isDecember
-          ? `${claimedCount} av 24 luckor öppnade · missade dagar kan öppnas efteråt`
+          ? `${claimedCount} av 24 luckor öppnade · julstreak: ${longestStreak} · missade dagar kan öppnas efteråt`
           : `Julkalendern öppnar i december ${year}`;
+      const milestone = $('adventMilestone');
+      if (milestone) milestone.textContent = claimedCount === 24 && currentUser
+        ? '🏆 Julmästare! Alla 24 luckor öppnade.'
+        : currentUser ? `🎟 Julmärken: ${claimedCount}/24` : '';
 
       grid.replaceChildren();
       for (let day = 1; day <= 24; day += 1) {
@@ -1574,6 +1711,21 @@
         button.addEventListener('click', () => claimAdventDoor(day));
         grid.appendChild(button);
       }
+      const secretHost = $('secretGift');
+      if (secretHost) {
+        secretHost.replaceChildren();
+        if (currentUser && isDecember && today >= 24 && claimedCount === 24) {
+          const secretClaimed = !!adventClaims[`${year}-25`];
+          const secretButton = document.createElement('button');
+          secretButton.type = 'button';
+          secretButton.className = 'btn gold';
+          secretButton.textContent = secretClaimed ? '🌟 Hemlig julgåva hämtad' : '🎁 Öppna hemlig lucka 25';
+          secretButton.disabled = secretClaimed;
+          secretButton.addEventListener('click', claimSecretGift);
+          secretHost.appendChild(secretButton);
+        }
+      }
+      renderNewYearEpiloque();
     }
 
     function claimAdventDoor(day) {
@@ -1589,16 +1741,219 @@
       coins += coinReward;
       money += coinReward;
       adventClaims[key] = true;
-      inventory[reward.id] = (inventory[reward.id] || 0) + 1;
+      const shinyReward = Math.random() < 0.05;
+      const targetInventory = shinyReward ? shinyInventory : inventory;
+      targetInventory[reward.id] = (targetInventory[reward.id] || 0) + 1;
 
-      pushEvent(`Lucka ${day}: ${reward.name}, +${coinReward} coins och +${coinReward} 💰!`, 'good');
-      showBanner(`🎁 Lucka ${day}: ${reward.name}!`);
+      pushEvent(`Lucka ${day}: ${shinyReward ? '✨ Shiny ' : ''}${reward.name}, +${coinReward} coins och +${coinReward} 💰!`, 'good');
+      showBanner(`🎁 ${shinyReward ? '✨ Shiny ' : ''}${reward.name}!`);
 
       updateStats();
       renderDex();
       renderInventory();
+      checkAdventStreakRewards(now.getFullYear());
+      checkChristmasCollectionSets();
+      renderChristmasQuests();
       saveProgress();
       renderAdventCalendar();
+    }
+
+    function getAdventLongestStreak(year) {
+      let longest = 0;
+      let current = 0;
+      for (let day = 1; day <= 24; day += 1) {
+        current = adventClaims[`${year}-${day}`] ? current + 1 : 0;
+        longest = Math.max(longest, current);
+      }
+      return longest;
+    }
+
+    function checkAdventStreakRewards(year) {
+      const longest = getAdventLongestStreak(year);
+      [5, 10, 15, 20].forEach((milestone) => {
+        const key = `${year}:streak-${milestone}`;
+        if (longest < milestone || holidayMilestones[key]) return;
+        holidayMilestones[key] = true;
+        const bonus = milestone * 40;
+        coins += bonus;
+        money += bonus;
+        pushEvent(`🔥 ${milestone} luckor i följd! Streakbonus +${bonus} coins och +${bonus} 💰.`, 'good');
+      });
+    }
+
+    function claimSecretGift() {
+      const year = new Date().getFullYear();
+      const key = `${year}-25`;
+      if (!currentUser || adventClaims[key]) return;
+      adventClaims[key] = true;
+      inventory['frosty-mew'] = (inventory['frosty-mew'] || 0) + 1;
+      coins += 2500;
+      money += 2500;
+      pushEvent('Hemlig lucka 25: Frosty-Mew och 2 500 💰!', 'good');
+      showBanner('🌟 Hemlig belöning: Frosty-Mew!');
+      checkChristmasCollectionSets();
+      saveProgress();
+      renderAdventCalendar();
+    }
+
+    function checkChristmasCollectionSets() {
+      if (!currentUser) return;
+      const year = new Date().getFullYear();
+      const sets = [
+        { key: 'sweet-set', name: 'Sötsakssetet', ids: ['gingerbread-goomy', 'gingerbread-meowth', 'candy-cane-gengar'] },
+        { key: 'reindeer-set', name: 'Renlaget', ids: ['rudolph-eevee', 'royal-reindeer-charizard'] }
+      ];
+      sets.forEach((set) => {
+        const milestoneKey = `${year}:${set.key}`;
+        if (holidayMilestones[milestoneKey] || !set.ids.every(hasInventory)) return;
+        holidayMilestones[milestoneKey] = true;
+        coins += 750;
+        money += 750;
+        pushEvent(`🎉 ${set.name} komplett! +750 coins och +750 💰.`, 'good');
+        showBanner(`🎉 ${set.name} komplett!`);
+      });
+    }
+
+    function christmasQuestProgress(questId, year) {
+      if (questId === 'answers') return qCount;
+      if (questId === 'calendar') {
+        return Array.from({ length: 24 }, (_, i) => adventClaims[`${year}-${i + 1}`]).filter(Boolean).length;
+      }
+      if (questId === 'collection') {
+        return ADVENT_REWARDS.filter((reward) => hasInventory(reward.id)).length;
+      }
+      return 0;
+    }
+
+    function renderChristmasQuests() {
+      const host = $('christmasQuests');
+      if (!host) return;
+      const year = new Date().getFullYear();
+      const quests = [
+        { id: 'answers', title: 'Räkna med tomten', description: 'Svara på 10 mattefrågor.', goal: 10, coins: 500, money: 500 },
+        { id: 'calendar', title: 'Öppna julposten', description: 'Öppna 5 luckor i kalendern.', goal: 5, coins: 600, money: 600 },
+        { id: 'collection', title: 'Julens samlare', description: 'Samla 3 olika jul-Pokémon.', goal: 3, coins: 800, money: 800, pokemon: 'snowman-ditto' }
+      ];
+      host.replaceChildren();
+      quests.forEach((quest) => {
+        const progress = Math.min(quest.goal, christmasQuestProgress(quest.id, year));
+        const claimed = !!christmasQuestClaims[`${year}:${quest.id}`];
+        const card = document.createElement('div');
+        card.className = 'christmas-quest';
+        const title = document.createElement('strong');
+        title.textContent = `${quest.title} — ${quest.description}`;
+        const details = document.createElement('div');
+        details.textContent = `Framsteg: ${progress}/${quest.goal} · Belöning: ${quest.coins} coins och ${quest.money} 💰${quest.pokemon ? ' + Snögubbe-Ditto' : ''}`;
+        card.append(title, details);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn ' + (progress >= quest.goal && currentUser && !claimed ? 'gold' : 'secondary');
+        button.disabled = !currentUser || claimed || progress < quest.goal;
+        button.textContent = claimed ? 'Hämtad' : progress >= quest.goal ? 'Hämta belöning' : 'Pågår';
+        button.addEventListener('click', () => {
+          const key = `${year}:${quest.id}`;
+          if (!currentUser || christmasQuestClaims[key] || christmasQuestProgress(quest.id, year) < quest.goal) return;
+          christmasQuestClaims[key] = true;
+          coins += quest.coins;
+          money += quest.money;
+          if (quest.pokemon) inventory[quest.pokemon] = (inventory[quest.pokemon] || 0) + 1;
+          pushEvent(`Juluppdrag klart: ${quest.title}!`, 'good');
+          updateStats();
+          renderInventory();
+          renderDex();
+          saveProgress();
+          renderChristmasQuests();
+        });
+        card.appendChild(button);
+        host.appendChild(card);
+      });
+    }
+
+    function fightGrinch() {
+      if (!currentUser) return alert('Logga in för att utmana Grinch-Gengar.');
+      const now = new Date();
+      if (now.getMonth() !== 11) return alert('Grinch-Gengar går bara att utmana under december.');
+      const year = now.getFullYear();
+      if (holidayClaimedYear === year) return alert('Du har redan vunnit mot Grinch-Gengar i år.');
+      const selected = $('battleSelect').value;
+      if (!selected) return alert('Välj en Pokémon i Battle-menyn först.');
+      const [id, shinyFlag] = selected.split('|');
+      const owned = shinyFlag === '1' ? shinyInventory : inventory;
+      if (!owned[id]) return alert('Den valda Pokémonen finns inte längre i ditt lager.');
+      const monster = getPokemonMeta(id);
+      const strength = (monster.baseValue || 200) * traitForPokemon(id).multiplier + (shinyFlag === '1' ? 250 : 0);
+      if (strength < 4000) {
+        $('grinchStatus').textContent = 'Grinch-Gengar vann! Prova med en starkare Pokémon.';
+        pushEvent(`Grinch-Gengar besegrade ${monster.n}. Träna vidare och försök igen!`, 'bad');
+        return;
+      }
+      holidayClaimedYear = year;
+      inventory['grinch-gengar'] = (inventory['grinch-gengar'] || 0) + 1;
+      coins += 2000;
+      money += 2000;
+      $('grinchStatus').textContent = 'Seger! Du fick Grinch-Gengar.';
+      pushEvent(`Du besegrade Grinch-Gengar med ${monster.n}! Fångade Grinch-Gengar och fick 2 000 💰.`, 'good');
+      updateStats();
+      renderInventory();
+      renderDex();
+      checkChristmasCollectionSets();
+      saveProgress();
+    }
+
+    function renderGrinchStatus() {
+      const status = $('grinchStatus');
+      if (!status) return;
+      if (!currentUser) status.textContent = 'Logga in för att utmana bossen.';
+      else if (holidayClaimedYear === new Date().getFullYear()) status.textContent = '✅ Grinch-Gengar besegrad i år!';
+      else status.textContent = 'Välj en stark Pokémon och försök vinna.';
+    }
+
+    function renderNewYearEpiloque() {
+      const panel = $('newYearEpiloque');
+      const button = $('claimNewYear');
+      if (!panel || !button) return;
+      const now = new Date();
+      const eligible = now.getMonth() === 0 && now.getDate() <= 7;
+      panel.style.display = eligible && currentUser ? '' : 'none';
+      button.disabled = !currentUser || newYearClaimedYear === now.getFullYear();
+      button.textContent = button.disabled ? 'Nyårsgåva hämtad' : 'Hämta nyårsgåva';
+    }
+
+    function claimNewYearGift() {
+      const now = new Date();
+      const year = now.getFullYear();
+      if (!currentUser || now.getMonth() !== 0 || now.getDate() > 7 || newYearClaimedYear === year) return;
+      newYearClaimedYear = year;
+      inventory['new-year-eevee'] = (inventory['new-year-eevee'] || 0) + 1;
+      money += 1500;
+      coins += 1500;
+      pushEvent('Gott nytt år! Du fick Nyårs-Eevee och 1 500 💰.', 'good');
+      updateStats();
+      renderInventory();
+      renderDex();
+      saveProgress();
+      renderNewYearEpiloque();
+    }
+
+    function setupWinterDecor() {
+      const now = new Date();
+      const winter = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7);
+      document.body.classList.toggle('winter-mode', winter);
+      if (!winter || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const snow = document.createElement('div');
+      snow.className = 'winter-snow';
+      snow.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 36; i += 1) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake';
+        flake.textContent = i % 4 === 0 ? '❄' : '·';
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.animationDuration = `${7 + Math.random() * 12}s`;
+        flake.style.animationDelay = `${Math.random() * -18}s`;
+        flake.style.fontSize = `${8 + Math.random() * 14}px`;
+        snow.appendChild(flake);
+      }
+      document.body.appendChild(snow);
     }
 
     function bindUI() {
@@ -1673,6 +2028,8 @@
       });
       $('tradeButton').addEventListener('click', handleTrade);
       $('battleButton').addEventListener('click', handleBattle);
+      $('fightGrinch').addEventListener('click', fightGrinch);
+      $('claimNewYear').addEventListener('click', claimNewYearGift);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && currentUser) {
           playSeconds += 1;
@@ -1695,6 +2052,10 @@
     bindUI();
     renderEventControls();
     renderAdventCalendar();
+    renderChristmasQuests();
+    renderNewYearEpiloque();
+    setupWinterDecor();
+    renderGrinchStatus();
     updateModeText();
     updateStats();
     updateRoleUI();

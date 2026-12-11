@@ -176,6 +176,287 @@
     let authUser = null;
     let authRole = 'player';
     let authUsername = '';
+    let inventoryRevision = 0;
+    let inventoryFingerprint = null;
+    let syncedInventorySnapshot = { regular: {}, shiny: {} };
+    let inventorySyncTimer = null;
+    let inventorySyncPromise = null;
+    const cloneInventory = (value) => Object.fromEntries(
+      Object.entries(value || {}).map(([id, count]) => [id, Math.max(0, Number(count) || 0)]).filter(([, count]) => count > 0)
+    );
+    const inventoryFingerprintOf = (regular, shiny) => JSON.stringify([
+      Object.entries(regular || {}).sort(([a], [b]) => a.localeCompare(b)),
+      Object.entries(shiny || {}).sort(([a], [b]) => a.localeCompare(b))
+    ]);
+    function rebaseInventory(remote, local, base) {
+      const merged = { regular: cloneInventory(remote.regular), shiny: cloneInventory(remote.shiny) };
+      ['regular', 'shiny'].forEach((kind) => {
+        const ids = new Set([
+          ...Object.keys(base[kind] || {}),
+          ...Object.keys(local[kind] || {})
+        ]);
+        ids.forEach((id) => {
+          const delta = Number(local[kind]?.[id] || 0) - Number(base[kind]?.[id] || 0);
+          const next = Number(merged[kind][id] || 0) + delta;
+          if (next > 0) merged[kind][id] = next;
+          else delete merged[kind][id];
+        });
+      });
+      return merged;
+    }
+
+    async function syncPokemonInventoryNow() {
+      if (window.__suppressPokemonInventorySync || !authUser || !window.getPlayerSave) return false;
+      if (inventorySyncTimer) {
+        clearTimeout(inventorySyncTimer);
+        inventorySyncTimer = null;
+      }
+      if (inventorySyncPromise) return inventorySyncPromise;
+
+      const save = window.getPlayerSave();
+      const localInventory = {
+        regular: cloneInventory(save.inventory),
+        shiny: cloneInventory(save.shinyInventory)
+      };
+      const baseInventory = syncedInventorySnapshot;
+      inventorySyncPromise = client.rpc('save_my_pokemon_inventory', {
+        p_regular: localInventory.regular,
+        p_shiny: localInventory.shiny,
+        p_expected_revision: inventoryRevision
+      }).then(({ data, error }) => {
+        if (error) throw error;
+        if (!data || !Number.isFinite(Number(data.revision))) throw new Error('Supabase returnerade ingen inventeringsversion.');
+        inventoryRevision = Number(data.revision);
+        syncedInventorySnapshot = {
+          regular: cloneInventory(data.regular),
+          shiny: cloneInventory(data.shiny)
+        };
+        inventoryFingerprint = inventoryFingerprintOf(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
+        if (data.conflict && typeof window.replacePlayerInventory === 'function') {
+          const rebased = rebaseInventory(syncedInventorySnapshot, localInventory, baseInventory);
+          window.__suppressPokemonInventorySync = true;
+          window.replacePlayerInventory(rebased.regular, rebased.shiny);
+          window.__suppressPokemonInventorySync = false;
+          window.schedulePokemonInventorySync();
+        }
+        return true;
+      }).catch((error) => {
+        window.__suppressPokemonInventorySync = false;
+        console.error('Kunde inte synka Pokémon-lagret:', error);
+        const status = byId('onlineTradeStatus');
+        if (status) status.textContent = `Onlinebyten är inte redo: ${error.message}. Kör supabase/christmas-trades.sql.`;
+        return false;
+      }).finally(() => {
+        inventorySyncPromise = null;
+        if (authUser && !window.__suppressPokemonInventorySync && window.getPlayerSave) {
+          const current = window.getPlayerSave();
+          if (inventoryFingerprintOf(current.inventory, current.shinyInventory) !== inventoryFingerprint) {
+            window.schedulePokemonInventorySync();
+          }
+        }
+      });
+      return inventorySyncPromise;
+    }
+
+    window.syncPokemonInventoryNow = syncPokemonInventoryNow;
+    window.schedulePokemonInventorySync = function schedulePokemonInventorySync() {
+      if (window.__suppressPokemonInventorySync || !authUser) return;
+      if (!window.getPlayerSave) return;
+      const save = window.getPlayerSave();
+      const currentFingerprint = inventoryFingerprintOf(save.inventory, save.shinyInventory);
+      if (currentFingerprint === inventoryFingerprint || inventorySyncTimer) return;
+      inventorySyncTimer = setTimeout(() => { void syncPokemonInventoryNow(); }, 500);
+    };
+
+    async function refreshPokemonInventory() {
+      const { data, error } = await client.rpc('load_my_pokemon_inventory');
+      if (error) throw error;
+      if (!data || !Number.isFinite(Number(data.revision))) throw new Error('Supabase returnerade inget Pokémon-lager.');
+      inventoryRevision = Number(data.revision);
+      if (!data.has_inventory) {
+        const save = window.getPlayerSave ? window.getPlayerSave() : {};
+        const { data: initialized, error: initError } = await client.rpc('save_my_pokemon_inventory', {
+          p_regular: save.inventory || {},
+          p_shiny: save.shinyInventory || {},
+          p_expected_revision: inventoryRevision
+        });
+        if (initError) throw initError;
+        inventoryRevision = Number(initialized.revision);
+        data.regular = initialized.regular;
+        data.shiny = initialized.shiny;
+      }
+      syncedInventorySnapshot = {
+        regular: cloneInventory(data.regular),
+        shiny: cloneInventory(data.shiny)
+      };
+      inventoryFingerprint = inventoryFingerprintOf(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
+      window.__suppressPokemonInventorySync = true;
+      if (typeof window.replacePlayerInventory === 'function') {
+        window.replacePlayerInventory(data.regular, data.shiny);
+      }
+      window.__suppressPokemonInventorySync = false;
+      return true;
+    }
+
+    async function pollPokemonInventory() {
+      if (!authUser || !window.getPlayerSave) return;
+      const save = window.getPlayerSave();
+      if (inventoryFingerprintOf(save.inventory, save.shinyInventory) !== inventoryFingerprint) return;
+      const { data, error } = await client.rpc('load_my_pokemon_inventory');
+      if (error) {
+        console.error('Kunde inte uppdatera Pokémon-lagret:', error.message);
+        return;
+      }
+      if (!data || Number(data.revision) <= inventoryRevision) return;
+      inventoryRevision = Number(data.revision);
+      syncedInventorySnapshot = {
+        regular: cloneInventory(data.regular),
+        shiny: cloneInventory(data.shiny)
+      };
+      inventoryFingerprint = inventoryFingerprintOf(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
+      window.__suppressPokemonInventorySync = true;
+      if (typeof window.replacePlayerInventory === 'function') {
+        window.replacePlayerInventory(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
+      }
+      window.__suppressPokemonInventorySync = false;
+    }
+
+    async function loadTradeInbox() {
+      if (!authUser) return;
+      const host = byId('onlineTradeInbox');
+      const outbox = byId('onlineTradeOutbox');
+      if (!host || !outbox) return;
+      const { data, error } = await client.from('christmas_trades')
+        .select('id, sender_name, offered_pokemon_id, offered_shiny, requested_pokemon_id, requested_shiny, created_at')
+        .eq('recipient_id', authUser.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (error) {
+        console.error('Bytesförslag kunde inte hämtas:', error);
+        host.textContent = `Kunde inte läsa bytesförslag: ${error.message}. Kör supabase/christmas-trades.sql.`;
+        return;
+      }
+      host.replaceChildren();
+      (data || []).forEach((offer) => {
+        const row = document.createElement('div');
+        row.className = 'trade-offer';
+        const description = document.createElement('div');
+        const offered = `${offer.offered_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.offered_pokemon_id) : offer.offered_pokemon_id}`;
+        const requested = `${offer.requested_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.requested_pokemon_id) : offer.requested_pokemon_id}`;
+        description.textContent = `${offer.sender_name} erbjuder ${offered} mot ${requested}.`;
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.className = 'btn blue';
+        accept.textContent = 'Acceptera';
+        accept.addEventListener('click', () => { void respondToTrade(offer.id, 'accept'); });
+        const decline = document.createElement('button');
+        decline.type = 'button';
+        decline.className = 'btn secondary';
+        decline.textContent = 'Tacka nej';
+        decline.addEventListener('click', () => { void respondToTrade(offer.id, 'decline'); });
+        row.append(description, accept, decline);
+        host.appendChild(row);
+      });
+      if (!data || !data.length) host.textContent = 'Inga inkomna bytesförslag.';
+
+      const { data: sent, error: sentError } = await client.from('christmas_trades')
+        .select('id, recipient_name, offered_pokemon_id, offered_shiny, requested_pokemon_id, requested_shiny, status, created_at')
+        .eq('sender_id', authUser.id)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (sentError) {
+        console.error('Skickade bytesförslag kunde inte hämtas:', sentError);
+        outbox.textContent = `Kunde inte läsa skickade byten: ${sentError.message}`;
+        return;
+      }
+      outbox.replaceChildren();
+      (sent || []).forEach((offer) => {
+        const row = document.createElement('div');
+        row.className = 'trade-offer';
+        const offered = `${offer.offered_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.offered_pokemon_id) : offer.offered_pokemon_id}`;
+        const requested = `${offer.requested_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.requested_pokemon_id) : offer.requested_pokemon_id}`;
+        const label = document.createElement('span');
+        label.textContent = `Till ${offer.recipient_name}: ${offered} mot ${requested} · ${offer.status}`;
+        row.appendChild(label);
+        if (offer.status === 'pending') {
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'btn secondary';
+          cancel.textContent = 'Avbryt';
+          cancel.addEventListener('click', () => { void respondToTrade(offer.id, 'cancel'); });
+          row.appendChild(cancel);
+        }
+        outbox.appendChild(row);
+      });
+      if (!sent || !sent.length) outbox.textContent = 'Du har inte skickat några bytesförslag.';
+    }
+
+    async function respondToTrade(tradeId, action) {
+      const status = byId('onlineTradeStatus');
+      if (!authUser) {
+        if (status) status.textContent = 'Logga in för att hantera byten.';
+        return;
+      }
+      const synced = await syncPokemonInventoryNow();
+      if (!synced) return;
+      const { error } = await client.rpc('respond_to_christmas_trade', {
+        p_trade_id: tradeId,
+        p_action: action
+      });
+      if (error) {
+        if (status) status.textContent = `Bytet misslyckades: ${error.message}`;
+        return;
+      }
+      if (action === 'accept' || action === 'cancel') await refreshPokemonInventory();
+      if (status) status.textContent = action === 'accept'
+        ? 'Bytet genomfört!'
+        : action === 'cancel' ? 'Bytesförslaget avbröts och Pokémonen återlämnades.' : 'Bytesförslaget avböjt.';
+      await loadTradeInbox();
+    }
+
+    async function sendChristmasTrade() {
+      const status = byId('onlineTradeStatus');
+      if (!authUser) {
+        if (status) status.textContent = 'Logga in för att skicka bytesförslag.';
+        return;
+      }
+      const selected = (byId('onlineTradeGive') && byId('onlineTradeGive').value || '').split('|');
+      const recipient = (byId('onlineTradeUser') && byId('onlineTradeUser').value || '').trim();
+      const requestedText = (byId('onlineTradeWant') && byId('onlineTradeWant').value || '').trim();
+      const requestedId = window.resolvePokemonId ? window.resolvePokemonId(requestedText) : null;
+      if (!selected[0] || !recipient || !requestedId) {
+        if (status) status.textContent = 'Välj Pokémon att erbjuda, skriv mottagarens tränarnamn och välj en önskad Pokémon ur listan.';
+        return;
+      }
+      if (!await syncPokemonInventoryNow()) return;
+      const { data, error } = await client.rpc('send_christmas_trade', {
+        p_recipient_username: recipient,
+        p_offered_pokemon_id: selected[0],
+        p_offered_shiny: selected[1] === '1',
+        p_requested_pokemon_id: requestedId,
+        p_requested_shiny: !!(byId('onlineTradeWantShiny') && byId('onlineTradeWantShiny').checked)
+      });
+      if (error) {
+        if (status) status.textContent = `Bytesförslaget skickades inte: ${error.message}`;
+        return;
+      }
+      const offeredInventory = selected[1] === '1' ? window.getPlayerSave().shinyInventory : window.getPlayerSave().inventory;
+      offeredInventory[selected[0]] = Number(offeredInventory[selected[0]] || 0) - 1;
+      if (offeredInventory[selected[0]] <= 0) delete offeredInventory[selected[0]];
+      if (typeof window.replacePlayerInventory === 'function') {
+        const save = window.getPlayerSave();
+        window.__suppressPokemonInventorySync = true;
+        window.replacePlayerInventory(save.inventory, save.shinyInventory);
+        window.__suppressPokemonInventorySync = false;
+      }
+      if (status) status.textContent = `Bytesförslag #${data} skickat till ${recipient}. Pokémonen är reserverad tills svaret kommer.`;
+      if (byId('onlineTradeUser')) byId('onlineTradeUser').value = '';
+      if (byId('onlineTradeWant')) byId('onlineTradeWant').value = '';
+      if (byId('onlineTradeWantShiny')) byId('onlineTradeWantShiny').checked = false;
+      window.schedulePokemonInventorySync();
+      await loadTradeInbox();
+    }
 
     async function getProfile(userId) {
       const { data, error } = await client
@@ -195,7 +476,19 @@
       authUsername = profile && profile.username ? profile.username : normalizeUsername((byId('username') && byId('username').value) || '');
       window.supabaseGameUserId = user.id;
       window.__supabaseUserId = user.id;
+      window.__suppressPokemonInventorySync = true;
       if (typeof window.loginUser === 'function') window.loginUser(authUsername, '', authRole);
+      window.__suppressPokemonInventorySync = false;
+      const tradeStatus = byId('onlineTradeStatus');
+      try {
+        await refreshPokemonInventory();
+        if (tradeStatus) tradeStatus.textContent = 'Ditt Pokémon-lager synkas säkert mellan dina enheter.';
+        await loadTradeInbox();
+      } catch (error) {
+        window.__suppressPokemonInventorySync = false;
+        console.error('Kunde inte läsa online-lagret:', error);
+        if (tradeStatus) tradeStatus.textContent = `Onlinebyten är inte redo: ${error.message}. Kör supabase/christmas-trades.sql.`;
+      }
       const toggle = byId('adminToggle');
       if (toggle) toggle.style.display = authRole === 'admin' || authRole === 'owner' ? 'inline-block' : 'none';
       message(`Inloggad som ${authUsername}${authRole === 'player' ? '' : ` (${authRole})`}.`, 'good');
@@ -234,9 +527,16 @@
       authUser = null;
       authRole = 'player';
       authUsername = '';
+      inventoryRevision = 0;
+      inventoryFingerprint = null;
+      syncedInventorySnapshot = { regular: {}, shiny: {} };
       window.supabaseGameUserId = null;
+      window.__supabaseUserId = null;
+      const inbox = byId('onlineTradeInbox');
+      if (inbox) inbox.textContent = 'Logga in för att se bytesförslag.';
       if (typeof window.logoutUser === 'function') window.logoutUser();
     });
+    replaceButton('sendOnlineTrade', sendChristmasTrade);
 
     document.querySelectorAll('.leaderboard-tab').forEach((tab) => {
       tab.addEventListener('click', () => setTimeout(window.renderLeaderBoard, 0));
@@ -249,7 +549,15 @@
     } else {
       if (typeof window.logoutUser === 'function') window.logoutUser();
       await window.renderLeaderBoard();
+      const tradeStatus = byId('onlineTradeStatus');
+      if (tradeStatus) tradeStatus.textContent = 'Logga in och kör supabase/christmas-trades.sql för onlinebyten.';
     }
+    setInterval(() => {
+      if (authUser) void loadTradeInbox();
+    }, 10000);
+    setInterval(() => {
+      if (authUser) void pollPokemonInventory();
+    }, 5000);
   } catch (error) {
     console.error('Supabase kunde inte starta:', error);
     const login = byId('loginAccount');

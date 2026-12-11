@@ -47,7 +47,9 @@ app.get('*', (_req, res) => {
       const freshState = (name, role) => ({
         username: name, password: null, score: 0, level: 1, streak: 0, caught: 0,
         qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed',
-        inventory: {}, shinyInventory: {}, currentRole: role || 'player', wins: 0, losses: 0
+        inventory: {}, shinyInventory: {}, adventClaims: {}, christmasQuestClaims: {},
+        holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
+        currentRole: role || 'player', wins: 0, losses: 0
       });
       const originalSaveProgress = saveProgress;
       const originalLoginUser = loginUser;
@@ -86,9 +88,13 @@ app.get('*', (_req, res) => {
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
         inventory = {}; shinyInventory = {};
         adventClaims = {};
+        christmasQuestClaims = {}; holidayMilestones = {};
+        holidayClaimedYear = null; newYearClaimedYear = null;
         if (typeof loadProgress === 'function') loadProgress();
         originalLoginUser(name, pass, role);
         if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
+        if (typeof renderChristmasQuests === 'function') renderChristmasQuests();
+        if (typeof renderGrinchStatus === 'function') renderGrinchStatus();
         try {
           const currentSave = localStorage.getItem(STORAGE_KEY);
           if (currentSave) localStorage.setItem(userKey, currentSave);
@@ -102,10 +108,14 @@ app.get('*', (_req, res) => {
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
         inventory = {}; shinyInventory = {};
         adventClaims = {};
+        christmasQuestClaims = {}; holidayMilestones = {};
+        holidayClaimedYear = null; newYearClaimedYear = null;
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
         renderInventory();
         renderDex();
         if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
+        if (typeof renderChristmasQuests === 'function') renderChristmasQuests();
+        if (typeof renderGrinchStatus === 'function') renderGrinchStatus();
       };
 
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {

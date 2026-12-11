@@ -70,7 +70,8 @@
     <h2>Jul-Event och julkalender</h2>
     <p>Jul-Eventet kan startas och stängas från Events-fliken i adminpanelen. När det är aktivt kan Jul-Pikachu dyka upp som eventfångst.</p>
     <p>Julkalenderns luckor 1–24 ger custom Pokémon som Tomte-Snorlax, Pepparkaka-Goomy, Stjärngosse-Squirtle, Olle-Bulle-Fuecoco, Pikachu med tomteluva och Jultomte-Arceus. Luckor ger också stora myntbelöningar.</p>
-    <p>Luckor låses upp för varje konto. En passerad lucka kan öppnas efteråt under december, men varje lucka kan bara öppnas en gång per år och konto.</p>
+    <p>Luckor låses upp för varje konto. En passerad lucka kan öppnas efteråt under december, men varje lucka kan bara öppnas en gång per år och konto. Luckor kan även ge en sällsynt shiny, och 24 öppnade luckor ger en hemlig present. Juluppdrag, samlarset, Grinch-Gengar-bossen och nyårsgåvan ger fler belöningar.</p>
+    <p>Onlinebyten är ett en-mot-en-byte där den erbjudna Pokémonen reserveras tills mottagaren accepterar, tackar nej eller avsändaren avbryter.</p>
   </section>
 
   <section>
@@ -78,6 +79,7 @@
     <ol>
       <li>Projektet behöver tabellerna <code>game_events</code>, <code>game_announcements</code> och <code>game_settings</code>, med RLS-policyer som tillåter läsning för spelare och ändring endast för admin/owner.</li>
       <li>SQL-filerna i projektmappen <code>supabase/</code> beskriver tabeller och policyer. Kör den relevanta SQL-filen i Supabase SQL Editor.</li>
+      <li>Onlinebyten kräver att <code>supabase/christmas-trades.sql</code> körs. Den skapar ett kontobundet Pokémon-lager och RPC-funktioner som reserverar och genomför byten.</li>
       <li>Kontrollera att värdplattformen har <code>SUPABASE_URL</code> och <code>SUPABASE_ANON_KEY</code> (eller <code>SUPABASE_PUBLISHABLE_KEY</code>) satta.</li>
       <li>Vänta på lyckad deploy. Gör sedan en hård omladdning: Windows/Linux <code>Ctrl+Shift+R</code>, Mac <code>Cmd+Shift+R</code>.</li>
     </ol>
