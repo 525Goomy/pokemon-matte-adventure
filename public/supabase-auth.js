@@ -243,7 +243,12 @@
         };
         inventoryFingerprint = inventoryFingerprintOf(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
         if (data.conflict && typeof window.replacePlayerInventory === 'function') {
-          const rebased = rebaseInventory(syncedInventorySnapshot, localInventory, baseInventory);
+          const current = window.getPlayerSave();
+          const currentInventory = {
+            regular: cloneInventory(current.inventory),
+            shiny: cloneInventory(current.shinyInventory)
+          };
+          const rebased = rebaseInventory(syncedInventorySnapshot, currentInventory, baseInventory);
           window.__suppressPokemonInventorySync = true;
           window.replacePlayerInventory(rebased.regular, rebased.shiny);
           window.__suppressPokemonInventorySync = false;
@@ -311,12 +316,15 @@
     async function pollPokemonInventory() {
       if (!authUser || !window.getPlayerSave) return;
       const save = window.getPlayerSave();
-      if (inventoryFingerprintOf(save.inventory, save.shinyInventory) !== inventoryFingerprint) return;
+      const observedFingerprint = inventoryFingerprintOf(save.inventory, save.shinyInventory);
+      if (observedFingerprint !== inventoryFingerprint) return;
       const { data, error } = await client.rpc('load_my_pokemon_inventory');
       if (error) {
         console.error('Kunde inte uppdatera Pokémon-lagret:', error.message);
         return;
       }
+      const current = window.getPlayerSave();
+      if (inventoryFingerprintOf(current.inventory, current.shinyInventory) !== observedFingerprint) return;
       if (!data || Number(data.revision) <= inventoryRevision) return;
       inventoryRevision = Number(data.revision);
       syncedInventorySnapshot = {
@@ -564,20 +572,17 @@
         if (status) status.textContent = `Bytesförslaget skickades inte: ${error.message}`;
         return;
       }
-      const offeredInventory = selected[1] === '1' ? window.getPlayerSave().shinyInventory : window.getPlayerSave().inventory;
-      offeredInventory[selected[0]] = Number(offeredInventory[selected[0]] || 0) - 1;
-      if (offeredInventory[selected[0]] <= 0) delete offeredInventory[selected[0]];
-      if (typeof window.replacePlayerInventory === 'function') {
-        const save = window.getPlayerSave();
-        window.__suppressPokemonInventorySync = true;
-        window.replacePlayerInventory(save.inventory, save.shinyInventory);
-        window.__suppressPokemonInventorySync = false;
+      try {
+        await refreshPokemonInventory();
+      } catch (refreshError) {
+        console.error('Pokémon-lagret kunde inte uppdateras efter bytesförslaget:', refreshError);
+        if (status) status.textContent = `Bytesförslaget skickades, men lagret kunde inte uppdateras: ${refreshError.message}`;
+        return;
       }
       if (status) status.textContent = `Bytesförslag #${data} skickat till ${recipient}. Pokémonen är reserverad tills svaret kommer.`;
       if (byId('onlineTradeUser')) byId('onlineTradeUser').value = '';
       if (byId('onlineTradeWant')) byId('onlineTradeWant').value = '';
       if (byId('onlineTradeWantShiny')) byId('onlineTradeWantShiny').checked = false;
-      window.schedulePokemonInventorySync();
       await loadTradeInbox();
     }
 
