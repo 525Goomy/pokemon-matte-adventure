@@ -19,7 +19,7 @@ values
     'glitchfall',
     'Simpsons: Pibby-katastrofen',
     E'Springfield är infekterat!\n\nVARNING! EN OKÄND INFEKTION HAR TAGIT ÖVER SPRINGFIELD!\n\nPibby-smittan har spridit sig över hela Springfield. Invånarna förvandlas till korrumperade versioner av sig själva och verkligheten börjar gå sönder.\n\nKan du besegra infektionen och rädda Springfield innan allt försvinner?\n\nEVENTINNEHÅLL\n• Infekterade Springfield\n• Korrumperade Simpsons-karaktärer\n• Episka FNF-musikstrider\n• Stora bossfighter\n• Exklusiva eventbelöningar\n• Hemliga karaktärer att låsa upp\n\nEVENTUPPDRAG: Besegra de infekterade karaktärerna och stoppa smittan!\n\nEVENTSTATUS: INFEKTIONEN HAR BÖRJAT!',
-    '["Korrumperad Springfield-karaktär 1", "Korrumperad Springfield-karaktär 2", "Korrumperad Springfield-karaktär 3", "Korrumperad Springfield-karaktär 4"]'::jsonb
+    '["Homer (korrumperad)", "Marge (korrumperad)", "Bart (korrumperad)", "Lisa (korrumperad)"]'::jsonb
   ),
   (
     'rhythmrush',
