@@ -122,8 +122,18 @@ app.get('*', (_req, res) => {
         SPECIAL_MONSTERS.push({ id: 'vida', n: 'Vida', event: 'vida', rarity: '🌸 Vida Event', value: 1500 });
       }
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'jul-pikachu')) {
-        SPECIAL_MONSTERS.push({ id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', rarity: '🎄 Jul-Event', value: 2500 });
+        SPECIAL_MONSTERS.push({ id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', eventSpawnOnly: true, rarity: '🎄 Jul-Event', value: 2500 });
       }
+      const christmasEventMonsters = [
+        { id: 'present-delibird', n: 'Paket-Delibird', value: 3200 },
+        { id: 'winter-snover', n: 'Vinter-Snover', value: 2800 },
+        { id: 'mistletoe-eevee', n: 'Mistel-Eevee', value: 4000 }
+      ];
+      christmasEventMonsters.forEach((monster) => {
+        if (!SPECIAL_MONSTERS.some((existing) => existing.id === monster.id)) {
+          SPECIAL_MONSTERS.push({ ...monster, event: 'christmas', eventSpawnOnly: true, rarity: '🎄 Jul-Event' });
+        }
+      });
       const adventRewards = [
         ['gingerbread-goomy', 'Pepparkaka-Goomy', 2800],
         ['santa-snorlax', 'Tomte-Snorlax', 4200],
@@ -152,11 +162,16 @@ app.get('*', (_req, res) => {
       ];
       adventRewards.forEach(([id, name, value]) => {
         if (!SPECIAL_MONSTERS.some((monster) => monster.id === id)) {
-          SPECIAL_MONSTERS.push({ id, n: name, event: 'christmas', rarity: '🎄 Julkalender', value });
+          SPECIAL_MONSTERS.push({ id, n: name, calendarOnly: true, rarity: '🎄 Julkalender', value });
         }
       });
       EVENT_CONFIG.vida = { label: 'Vida Event', active: false, rate: 2, rewards: [{ id: 'vida', name: 'Vida', chance: 100 }] };
-      EVENT_CONFIG.christmas = { label: 'Jul-Event', active: false, rate: 2, rewards: [{ id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }] };
+      EVENT_CONFIG.christmas = { label: 'Jul-Event', active: false, rate: 2, rewards: [
+        { id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 45 },
+        { id: 'present-delibird', name: 'Paket-Delibird', chance: 25 },
+        { id: 'winter-snover', name: 'Vinter-Snover', chance: 20 },
+        { id: 'mistletoe-eevee', name: 'Mistel-Eevee', chance: 10 }
+      ] };
       const addVidaToDex = () => {
         if (!mons.some((monster) => monster.id === 'vida')) mons.push({ id: 'vida', n: 'Vida', custom: true, event: 'vida', rarity: '🌸 Vida Event' });
         if (typeof fillSpawnSuggestions === 'function') fillSpawnSuggestions();
@@ -347,6 +362,14 @@ app.get('*', (_req, res) => {
         if (!isPrivileged()) { event.preventDefault(); event.stopImmediatePropagation(); alert('Endast admin/owner kan spawna Pokémon.'); return; }
         const query = String(document.getElementById('spawnSearch')?.value || '').trim().toLowerCase();
         const chosen = mons.find((monster) => monster.n.toLowerCase() === query || String(monster.id).toLowerCase() === query);
+        if (chosen?.calendarOnly) {
+          event.preventDefault(); event.stopImmediatePropagation(); alert('Den här Pokémonen är exklusiv för sin kalenderlucka.');
+          return;
+        }
+        if (chosen?.eventSpawnOnly && !EVENT_CONFIG[chosen.event]?.active) {
+          event.preventDefault(); event.stopImmediatePropagation(); alert('Starta ' + EVENT_CONFIG[chosen.event].label + ' först.');
+          return;
+        }
         if (chosen?.event && EVENT_CONFIG[chosen.event] && !EVENT_CONFIG[chosen.event].active) {
           event.preventDefault(); event.stopImmediatePropagation(); alert('Starta ' + EVENT_CONFIG[chosen.event].label + ' först.');
         }

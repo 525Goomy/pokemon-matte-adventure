@@ -856,7 +856,10 @@
     const SPECIAL_MONSTERS = [
       { id: 'william-king', n: 'William King', event: 'william', rarity: '👑 William Event', value: 2000 },
       { id: 'william-aura-king', n: 'William Aura King', event: 'william', rarity: '✨ William Event', value: 5000 },
-      { id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', rarity: '🎄 Jul-Event', value: 2500 },
+      { id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', eventSpawnOnly: true, rarity: '🎄 Jul-Event', value: 2500 },
+      { id: 'present-delibird', n: 'Paket-Delibird', event: 'christmas', eventSpawnOnly: true, rarity: '🎄 Jul-Event', value: 3200 },
+      { id: 'winter-snover', n: 'Vinter-Snover', event: 'christmas', eventSpawnOnly: true, rarity: '❄️ Jul-Event', value: 2800 },
+      { id: 'mistletoe-eevee', n: 'Mistel-Eevee', event: 'christmas', eventSpawnOnly: true, rarity: '🌿 Jul-Event', value: 4000 },
       { id: 'linnea', n: 'Linnea', event: 'linnea', rarity: '🌸 Linnea Event', value: 1200 },
       { id: 'theo-king', n: 'Theo King', event: 'theo', rarity: '👑 Theo Event', value: 1500 },
       { id: 'ellen', n: 'Ellen', event: 'dumpling', rarity: '🧁 Dumpling Event', value: 900 },
@@ -903,7 +906,7 @@
         SPECIAL_MONSTERS.push({
           id: reward.id,
           n: reward.name,
-          event: 'christmas',
+          calendarOnly: true,
           rarity: '🎄 Julkalender',
           value: reward.value
         });
@@ -912,7 +915,10 @@
 
     const EVENT_CONFIG = {
       christmas: { label: 'Jul-Event', active: false, rate: 2, rewards: [
-        { id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }
+        { id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 45 },
+        { id: 'present-delibird', name: 'Paket-Delibird', chance: 25 },
+        { id: 'winter-snover', name: 'Vinter-Snover', chance: 20 },
+        { id: 'mistletoe-eevee', name: 'Mistel-Eevee', chance: 10 }
       ] },
       william: { label: 'William Event', active: false, rate: 0.5, rewards: [
         { id: 'william-king', name: 'William King', chance: 0.5 },
@@ -1009,6 +1015,9 @@
             'william-king': '#f0b429',
             'william-aura-king': '#8a5cf6',
             'jul-pikachu': '#d84a4a',
+            'present-delibird': '#cf4c4c',
+            'winter-snover': '#80b87a',
+            'mistletoe-eevee': '#5caa76',
             'gingerbread-goomy': '#b96d40',
             'santa-snorlax': '#d84a4a',
             'christmas-elf': '#45a875',
@@ -1074,7 +1083,7 @@
         mons = [...FALLBACK_MONS];
       }
 
-      const special = SPECIAL_MONSTERS.map(m => ({ id: m.id, n: m.n, custom: true, event: m.event, rarity: m.rarity }));
+      const special = SPECIAL_MONSTERS.map(m => ({ id: m.id, n: m.n, custom: true, event: m.event, calendarOnly: !!m.calendarOnly, rarity: m.rarity }));
       mons = mons.concat(special);
       fillSpawnSuggestions();
       renderDex();
