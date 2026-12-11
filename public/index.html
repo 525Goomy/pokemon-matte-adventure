@@ -276,6 +276,15 @@
       color: var(--muted);
       font-weight: 800;
     }
+    .advent-door .door-reward {
+      display: block;
+      max-width: 90px;
+      margin: 5px auto 0;
+      font-size: 9px;
+      line-height: 1.12;
+      color: #64748b;
+      font-weight: 800;
+    }
     @media (max-width: 620px) {
       .advent-grid { grid-template-columns: repeat(4, minmax(54px, 1fr)); }
     }
@@ -724,6 +733,45 @@
       { id: 'pikachu-rank', n: 'Pikachu Rank', event: 'rank', rarity: '🥇 Rank Reward', value: 5000 }
     ];
 
+    const ADVENT_REWARDS = [
+      { day: 1, id: 'gingerbread-goomy', name: 'Pepparkaka-Goomy', value: 2800, coins: 150 },
+      { day: 2, id: 'santa-snorlax', name: 'Tomte-Snorlax', value: 4200, coins: 220 },
+      { day: 3, id: 'christmas-elf', name: 'Julalv-Pikachu', value: 3000, coins: 180 },
+      { day: 4, id: 'muchlanx-santa', name: 'Tomte-Muchlanx', value: 3600, coins: 200 },
+      { day: 5, id: 'star-boy-squirtle', name: 'Stjärngosse-Squirtle', value: 3400, coins: 200 },
+      { day: 6, id: 'olle-bulle-fuecoco', name: 'Olle-Bulle-Fuecoco', value: 3800, coins: 210 },
+      { day: 7, id: 'santa-hat-pikachu', name: 'Pikachu med tomteluva', value: 4500, coins: 250 },
+      { day: 8, id: 'rudolph-eevee', name: 'Ren-Eevee', value: 3900, coins: 220 },
+      { day: 9, id: 'snow-jigglypuff', name: 'Snö-Jigglypuff', value: 3300, coins: 190 },
+      { day: 10, id: 'frost-king-glaceon', name: 'Frostkung-Glaceon', value: 5200, coins: 300 },
+      { day: 11, id: 'christmas-teddiursa', name: 'Julnalle-Teddiursa', value: 3100, coins: 180 },
+      { day: 12, id: 'gingerbread-meowth', name: 'Pepparkaka-Meowth', value: 3500, coins: 200 },
+      { day: 13, id: 'yule-goat-abra', name: 'Julbock-Abra', value: 4100, coins: 230 },
+      { day: 14, id: 'snowflake-vulpix', name: 'Snöflinga-Vulpix', value: 4800, coins: 280 },
+      { day: 15, id: 'tomtenisse-ditto', name: 'Tomtenisse-Ditto', value: 4300, coins: 250 },
+      { day: 16, id: 'christmas-bellsprout', name: 'Julklocka-Bellsprout', value: 3200, coins: 190 },
+      { day: 17, id: 'christmas-tree-magikarp', name: 'Julgran-Magikarp', value: 2900, coins: 170 },
+      { day: 18, id: 'yuletide-chandelure', name: 'Mörka-Julmagin-Chandelure', value: 5600, coins: 320 },
+      { day: 19, id: 'snowball-wooper', name: 'Snöboll-Wooper', value: 3700, coins: 210 },
+      { day: 20, id: 'christmas-light-lampent', name: 'Julljus-Lampent', value: 4400, coins: 260 },
+      { day: 21, id: 'candy-cane-gengar', name: 'Godisklubba-Gengar', value: 6000, coins: 350 },
+      { day: 22, id: 'christmas-star-comfey', name: 'Julstjärna-Comfey', value: 5800, coins: 340 },
+      { day: 23, id: 'royal-reindeer-charizard', name: 'Kunglig-Ren-Charizard', value: 7500, coins: 500 },
+      { day: 24, id: 'arctic-santa-arceus', name: 'Jultomte-Arceus', value: 100000, coins: 1000 }
+    ];
+
+    ADVENT_REWARDS.forEach((reward) => {
+      if (!SPECIAL_MONSTERS.some((monster) => monster.id === reward.id)) {
+        SPECIAL_MONSTERS.push({
+          id: reward.id,
+          n: reward.name,
+          event: 'christmas',
+          rarity: '🎄 Julkalender',
+          value: reward.value
+        });
+      }
+    });
+
     const EVENT_CONFIG = {
       christmas: { label: 'Jul-Event', active: false, rate: 2, rewards: [
         { id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }
@@ -810,6 +858,30 @@
             'william-king': '#f0b429',
             'william-aura-king': '#8a5cf6',
             'jul-pikachu': '#d84a4a',
+            'gingerbread-goomy': '#b96d40',
+            'santa-snorlax': '#d84a4a',
+            'christmas-elf': '#45a875',
+            'muchlanx-santa': '#d84a4a',
+            'star-boy-squirtle': '#f1c40f',
+            'olle-bulle-fuecoco': '#c78d3f',
+            'santa-hat-pikachu': '#d84a4a',
+            'rudolph-eevee': '#a96e45',
+            'snow-jigglypuff': '#a8d8ff',
+            'frost-king-glaceon': '#73bde8',
+            'christmas-teddiursa': '#8c5b3d',
+            'gingerbread-meowth': '#b96d40',
+            'yule-goat-abra': '#f0b429',
+            'snowflake-vulpix': '#bfe9ff',
+            'tomtenisse-ditto': '#d84a4a',
+            'christmas-bellsprout': '#70b84b',
+            'christmas-tree-magikarp': '#2e9e58',
+            'yuletide-chandelure': '#7d63c8',
+            'snowball-wooper': '#77bce8',
+            'christmas-light-lampent': '#f29b38',
+            'candy-cane-gengar': '#b65bc4',
+            'christmas-star-comfey': '#f3c95f',
+            'royal-reindeer-charizard': '#f08a3c',
+            'arctic-santa-arceus': '#fff0a6',
             'linnea': '#f58ac7',
             'theo-king': '#5d8cff',
             'ellen': '#f6bd60',
@@ -1490,6 +1562,7 @@
         const key = `${year}-${day}`;
         const claimed = !!adventClaims[key];
         const available = !!currentUser && isDecember && day <= today;
+        const reward = ADVENT_REWARDS.find((item) => item.day === day);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'advent-door';
@@ -1497,7 +1570,7 @@
         if (claimed) button.classList.add('claimed');
         if (!available && !claimed) button.classList.add('locked');
         button.disabled = claimed || !available;
-        button.innerHTML = `<span>${claimed ? '✓' : day}</span><span class="door-date">${claimed ? 'Öppnad' : available ? 'Öppna' : 'Låst'}</span>`;
+        button.innerHTML = `<span>${claimed ? '✓' : day}</span><span class="door-date">${claimed ? 'Öppnad' : available ? 'Öppna' : 'Låst'}</span><span class="door-reward">${claimed ? 'Belöning hämtad' : reward?.name || ''}</span>`;
         button.addEventListener('click', () => claimAdventDoor(day));
         grid.appendChild(button);
       }
@@ -1510,19 +1583,16 @@
       const key = `${now.getFullYear()}-${day}`;
       if (adventClaims[key]) return;
 
-      const coinReward = 25 + day * 10;
+      const reward = ADVENT_REWARDS.find((item) => item.day === day);
+      if (!reward) return;
+      const coinReward = reward.coins;
       coins += coinReward;
       money += coinReward;
       adventClaims[key] = true;
+      inventory[reward.id] = (inventory[reward.id] || 0) + 1;
 
-      if (day === 24) {
-        inventory['jul-pikachu'] = (inventory['jul-pikachu'] || 0) + 1;
-        pushEvent(`Lucka ${day}: +${coinReward} coins, +${coinReward} 💰 och Jul-Pikachu!`, 'good');
-        showBanner('🎄 Lucka 24 öppnad: Jul-Pikachu!');
-      } else {
-        pushEvent(`Lucka ${day}: +${coinReward} coins och +${coinReward} 💰!`, 'good');
-        showBanner(`🎁 Lucka ${day} öppnad: +${coinReward} 💰`);
-      }
+      pushEvent(`Lucka ${day}: ${reward.name}, +${coinReward} coins och +${coinReward} 💰!`, 'good');
+      showBanner(`🎁 Lucka ${day}: ${reward.name}!`);
 
       updateStats();
       renderDex();

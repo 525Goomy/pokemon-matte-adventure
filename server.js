@@ -114,6 +114,37 @@ app.get('*', (_req, res) => {
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'jul-pikachu')) {
         SPECIAL_MONSTERS.push({ id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', rarity: '🎄 Jul-Event', value: 2500 });
       }
+      const adventRewards = [
+        ['gingerbread-goomy', 'Pepparkaka-Goomy', 2800],
+        ['santa-snorlax', 'Tomte-Snorlax', 4200],
+        ['christmas-elf', 'Julalv-Pikachu', 3000],
+        ['muchlanx-santa', 'Tomte-Muchlanx', 3600],
+        ['star-boy-squirtle', 'Stjärngosse-Squirtle', 3400],
+        ['olle-bulle-fuecoco', 'Olle-Bulle-Fuecoco', 3800],
+        ['santa-hat-pikachu', 'Pikachu med tomteluva', 4500],
+        ['rudolph-eevee', 'Ren-Eevee', 3900],
+        ['snow-jigglypuff', 'Snö-Jigglypuff', 3300],
+        ['frost-king-glaceon', 'Frostkung-Glaceon', 5200],
+        ['christmas-teddiursa', 'Julnalle-Teddiursa', 3100],
+        ['gingerbread-meowth', 'Pepparkaka-Meowth', 3500],
+        ['yule-goat-abra', 'Julbock-Abra', 4100],
+        ['snowflake-vulpix', 'Snöflinga-Vulpix', 4800],
+        ['tomtenisse-ditto', 'Tomtenisse-Ditto', 4300],
+        ['christmas-bellsprout', 'Julklocka-Bellsprout', 3200],
+        ['christmas-tree-magikarp', 'Julgran-Magikarp', 2900],
+        ['yuletide-chandelure', 'Mörka-Julmagin-Chandelure', 5600],
+        ['snowball-wooper', 'Snöboll-Wooper', 3700],
+        ['christmas-light-lampent', 'Julljus-Lampent', 4400],
+        ['candy-cane-gengar', 'Godisklubba-Gengar', 6000],
+        ['christmas-star-comfey', 'Julstjärna-Comfey', 5800],
+        ['royal-reindeer-charizard', 'Kunglig-Ren-Charizard', 7500],
+        ['arctic-santa-arceus', 'Jultomte-Arceus', 100000]
+      ];
+      adventRewards.forEach(([id, name, value]) => {
+        if (!SPECIAL_MONSTERS.some((monster) => monster.id === id)) {
+          SPECIAL_MONSTERS.push({ id, n: name, event: 'christmas', rarity: '🎄 Julkalender', value });
+        }
+      });
       EVENT_CONFIG.vida = { label: 'Vida Event', active: false, rate: 2, rewards: [{ id: 'vida', name: 'Vida', chance: 100 }] };
       EVENT_CONFIG.christmas = { label: 'Jul-Event', active: false, rate: 2, rewards: [{ id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }] };
       const addVidaToDex = () => {
