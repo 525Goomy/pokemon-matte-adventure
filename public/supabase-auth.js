@@ -181,6 +181,8 @@
     let syncedInventorySnapshot = { regular: {}, shiny: {} };
     let inventorySyncTimer = null;
     let inventorySyncPromise = null;
+    let lastSurpriseTradeResult = '';
+    let surpriseTradeQueueActive = false;
     const cloneInventory = (value) => Object.fromEntries(
       Object.entries(value || {}).map(([id, count]) => [id, Math.max(0, Number(count) || 0)]).filter(([, count]) => count > 0)
     );
@@ -319,6 +321,119 @@
         window.replacePlayerInventory(syncedInventorySnapshot.regular, syncedInventorySnapshot.shiny);
       }
       window.__suppressPokemonInventorySync = false;
+    }
+
+    function renderSurpriseTradeState(offer) {
+      const status = byId('surpriseTradeStatus');
+      const cancel = byId('cancelSurpriseTrade');
+      if (!status || !cancel) return;
+      surpriseTradeQueueActive = Boolean(offer && offer.status === 'waiting');
+      const join = byId('joinSurpriseTrade');
+      if (join) join.disabled = !authUser || surpriseTradeQueueActive;
+
+      if (!offer) {
+        status.textContent = authUser ? 'Välj en Pokémon och sök en Surprise Trade.' : 'Logga in för att köa till en Surprise Trade.';
+        cancel.disabled = true;
+      } else if (offer.status === 'waiting') {
+        const name = window.getPokemonName ? window.getPokemonName(offer.offered_pokemon_id) : offer.offered_pokemon_id;
+        status.textContent = `Söker en tränare… ${offer.offered_shiny ? '✨ Shiny ' : ''}${name} är reserverad. Du kan avbryta när som helst.`;
+        cancel.disabled = false;
+      } else if (offer.status === 'matched') {
+        const name = window.getPokemonName ? window.getPokemonName(offer.received_pokemon_id) : offer.received_pokemon_id;
+        status.textContent = `🎉 Surprise Trade klar med ${offer.partner_username}! Du fick ${offer.received_shiny ? '✨ Shiny ' : ''}${name}.`;
+        cancel.disabled = true;
+      } else {
+        status.textContent = 'Sökningen avbröts. Din Pokémon har lagts tillbaka i inventory.';
+        cancel.disabled = true;
+      }
+    }
+
+    async function refreshSurpriseTradeStatus() {
+      if (!authUser) {
+        renderSurpriseTradeState(null);
+        return;
+      }
+      const { data, error } = await client.from('surprise_trade_queue')
+        .select('id, offered_pokemon_id, offered_shiny, received_pokemon_id, received_shiny, partner_username, status')
+        .eq('user_id', authUser.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        console.error('Surprise Trade-status kunde inte hämtas:', error);
+        const status = byId('surpriseTradeStatus');
+        if (status) status.textContent = `Surprise Trade är inte aktiverad. Kör supabase/surprise-trade.sql efter christmas-trades.sql.`;
+        return;
+      }
+      const key = data ? `${data.id}:${data.status}` : '';
+      if (data && data.status === 'matched' && key !== lastSurpriseTradeResult) {
+        try {
+          await refreshPokemonInventory();
+          lastSurpriseTradeResult = key;
+        } catch (refreshError) {
+          console.error('Pokémon-lagret kunde inte uppdateras efter Surprise Trade:', refreshError);
+        }
+      }
+      renderSurpriseTradeState(data);
+    }
+
+    async function joinSurpriseTrade() {
+      const status = byId('surpriseTradeStatus');
+      if (!authUser) {
+        if (status) status.textContent = 'Logga in först för att söka en Surprise Trade.';
+        return;
+      }
+      const selected = (byId('onlineTradeGive') && byId('onlineTradeGive').value || '').split('|');
+      if (!selected[0]) {
+        if (status) status.textContent = 'Välj först en Pokémon i listan under Surprise Trade.';
+        return;
+      }
+      const button = byId('joinSurpriseTrade');
+      if (button) button.disabled = true;
+      if (status) status.textContent = 'Kontrollerar och reserverar din Pokémon…';
+      try {
+        if (!await syncPokemonInventoryNow()) return;
+        const { data, error } = await client.rpc('join_surprise_trade', {
+          p_pokemon_id: selected[0],
+          p_is_shiny: selected[1] === '1'
+        });
+        if (error) throw error;
+        await refreshPokemonInventory();
+        if (data && data.status === 'matched') {
+          lastSurpriseTradeResult = `${data.queue_id}:matched`;
+          renderSurpriseTradeState({
+            id: data.queue_id,
+            status: data.status,
+            received_pokemon_id: data.received_pokemon_id,
+            received_shiny: data.received_shiny,
+            partner_username: data.partner_username
+          });
+        } else {
+          await refreshSurpriseTradeStatus();
+        }
+      } catch (error) {
+        console.error('Surprise Trade misslyckades:', error);
+        if (status) status.textContent = `Kunde inte starta Surprise Trade: ${error.message}`;
+      } finally {
+        if (button) button.disabled = !authUser || surpriseTradeQueueActive;
+      }
+    }
+
+    async function cancelSurpriseTrade() {
+      const status = byId('surpriseTradeStatus');
+      if (!authUser) return;
+      const button = byId('cancelSurpriseTrade');
+      if (button) button.disabled = true;
+      try {
+        const { data, error } = await client.rpc('cancel_surprise_trade');
+        if (error) throw error;
+        if (data && data.status === 'cancelled') await refreshPokemonInventory();
+        await refreshSurpriseTradeStatus();
+      } catch (error) {
+        console.error('Surprise Trade kunde inte avbrytas:', error);
+        if (status) status.textContent = `Kunde inte avbryta sökningen: ${error.message}`;
+        if (button) button.disabled = false;
+      }
     }
 
     async function loadTradeInbox() {
@@ -471,6 +586,8 @@
 
     async function applySignedInUser(user) {
       authUser = user;
+      lastSurpriseTradeResult = '';
+      surpriseTradeQueueActive = false;
       const profile = await getProfile(user.id);
       authRole = profile && ['player', 'admin', 'owner'].includes(profile.role) ? profile.role : 'player';
       authUsername = profile && profile.username ? profile.username : normalizeUsername((byId('username') && byId('username').value) || '');
@@ -484,6 +601,7 @@
         await refreshPokemonInventory();
         if (tradeStatus) tradeStatus.textContent = 'Ditt Pokémon-lager synkas säkert mellan dina enheter.';
         await loadTradeInbox();
+        await refreshSurpriseTradeStatus();
       } catch (error) {
         window.__suppressPokemonInventorySync = false;
         console.error('Kunde inte läsa online-lagret:', error);
@@ -536,13 +654,18 @@
       inventoryRevision = 0;
       inventoryFingerprint = null;
       syncedInventorySnapshot = { regular: {}, shiny: {} };
+      lastSurpriseTradeResult = '';
+      surpriseTradeQueueActive = false;
       window.supabaseGameUserId = null;
       window.__supabaseUserId = null;
       const inbox = byId('onlineTradeInbox');
       if (inbox) inbox.textContent = 'Logga in för att se bytesförslag.';
+      renderSurpriseTradeState(null);
       if (typeof window.logoutUser === 'function') window.logoutUser();
     });
     replaceButton('sendOnlineTrade', sendChristmasTrade);
+    replaceButton('joinSurpriseTrade', joinSurpriseTrade);
+    replaceButton('cancelSurpriseTrade', cancelSurpriseTrade);
 
     document.querySelectorAll('.leaderboard-tab').forEach((tab) => {
       tab.addEventListener('click', () => setTimeout(window.renderLeaderBoard, 0));
@@ -557,12 +680,16 @@
       await window.renderLeaderBoard();
       const tradeStatus = byId('onlineTradeStatus');
       if (tradeStatus) tradeStatus.textContent = 'Logga in och kör supabase/christmas-trades.sql för onlinebyten.';
+      renderSurpriseTradeState(null);
     }
     setInterval(() => {
       if (authUser) void loadTradeInbox();
     }, 10000);
     setInterval(() => {
       if (authUser) void pollPokemonInventory();
+    }, 5000);
+    setInterval(() => {
+      if (authUser) void refreshSurpriseTradeStatus();
     }, 5000);
   } catch (error) {
     console.error('Supabase kunde inte starta:', error);

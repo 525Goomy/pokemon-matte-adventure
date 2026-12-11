@@ -717,6 +717,15 @@
     <section class="story-box" id="onlineTradeSection" data-tutorial-target="trade" style="margin-top:16px;">
       <h3>🤝 Jul-Pokémonbyte online</h3>
       <p>Skicka en Pokémon till en annan tränare och erbjud en Pokémon i utbyte. Båda behöver ett konto och servern kontrollerar att Pokémonen finns i lagret.</p>
+      <div class="trade-card">
+        <h4 style="margin:0 0 8px;">🎁 Surprise Trade</h4>
+        <p>Skicka en Pokémon till kön. När en annan tränare också söker matchas ni automatiskt och byter Pokémon utan att se varandras erbjudanden först. Kör först <code>supabase/christmas-trades.sql</code> och sedan <code>supabase/surprise-trade.sql</code> i Supabase.</p>
+        <div class="account-row" style="justify-content:flex-start;">
+          <button class="btn gold" id="joinSurpriseTrade" type="button">Sök Surprise Trade</button>
+          <button class="btn secondary" id="cancelSurpriseTrade" type="button" disabled>Avbryt sökning</button>
+        </div>
+        <div id="surpriseTradeStatus" role="status" aria-live="polite" style="margin-top:8px;font-weight:800;">Logga in för att köa till en Surprise Trade.</div>
+      </div>
       <div class="account-row" style="justify-content:flex-start;">
         <select id="onlineTradeGive" aria-label="Pokémon att erbjuda"></select>
         <input id="onlineTradeUser" maxlength="24" placeholder="Tränarnamn" aria-label="Mottagarens tränarnamn">
