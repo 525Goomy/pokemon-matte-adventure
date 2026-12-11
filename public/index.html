@@ -1701,7 +1701,7 @@
       const allOwned = [...owned.map(([id, count]) => ({ id, count, shiny: false })), ...shinyOwned.map(([id, count]) => ({ id, count, shiny: true }))];
       const options = allOwned.map(({ id, count, shiny }) => {
         const name = getPokemonMeta(id).n;
-        return `<option value="${id}|${shiny ? 1 : 0}">${name} x${count}</option>`;
+        return `<option value="${id}|${shiny ? 1 : 0}">${shiny ? '✨ Shiny ' : ''}${name} x${count}</option>`;
       }).join('');
       tradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
       battleSelect.innerHTML = options || '<option value="">Inga Pokémon</option>';

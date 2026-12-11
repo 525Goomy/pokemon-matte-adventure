@@ -213,7 +213,15 @@
         clearTimeout(inventorySyncTimer);
         inventorySyncTimer = null;
       }
-      if (inventorySyncPromise) return inventorySyncPromise;
+      if (inventorySyncPromise) {
+        const synced = await inventorySyncPromise;
+        if (!synced) return false;
+        const current = window.getPlayerSave();
+        if (inventoryFingerprintOf(current.inventory, current.shinyInventory) !== inventoryFingerprint) {
+          return syncPokemonInventoryNow();
+        }
+        return true;
+      }
 
       const save = window.getPlayerSave();
       const localInventory = {
