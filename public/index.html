@@ -951,6 +951,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return false;
         const state = JSON.parse(raw);
+        if (!window.supabaseGameUserId && state.username) {
+          // Never restore another trainer into the UI before Supabase confirms
+          // the signed-in account. Account-specific login restores its own state.
+          return false;
+        }
         currentUser = state.username || null;
         currentPassword = state.password || null;
         currentRole = state.currentRole || 'player';
@@ -1477,7 +1482,7 @@
       status.textContent = !currentUser
         ? 'Logga in för att öppna din julkalender.'
         : isDecember
-          ? `${claimedCount} av 24 luckor öppnade`
+          ? `${claimedCount} av 24 luckor öppnade · missade dagar kan öppnas efteråt`
           : `Julkalendern öppnar i december ${year}`;
 
       grid.replaceChildren();

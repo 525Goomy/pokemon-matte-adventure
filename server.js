@@ -85,8 +85,10 @@ app.get('*', (_req, res) => {
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
         inventory = {}; shinyInventory = {};
+        adventClaims = {};
         if (typeof loadProgress === 'function') loadProgress();
         originalLoginUser(name, pass, role);
+        if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
         try {
           const currentSave = localStorage.getItem(STORAGE_KEY);
           if (currentSave) localStorage.setItem(userKey, currentSave);
@@ -99,9 +101,11 @@ app.get('*', (_req, res) => {
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
         inventory = {}; shinyInventory = {};
+        adventClaims = {};
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
         renderInventory();
         renderDex();
+        if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
       };
 
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {
