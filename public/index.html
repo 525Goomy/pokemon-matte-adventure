@@ -238,6 +238,47 @@
       display: grid;
       gap: 8px;
     }
+    .advent-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(54px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .advent-door {
+      min-height: 72px;
+      border: 1px solid #d7e5f5;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #fff, #edf6ff);
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(31, 77, 126, .08);
+      transition: transform .12s ease, background .12s ease;
+    }
+    .advent-door:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .advent-door.claimed {
+      background: linear-gradient(145deg, #effff6, #d9f8e9);
+      border-color: #a7e4c4;
+      color: #168052;
+    }
+    .advent-door.locked {
+      cursor: not-allowed;
+      opacity: .48;
+      background: linear-gradient(145deg, #eef1f5, #dfe5ed);
+    }
+    .advent-door .door-date {
+      display: block;
+      font-size: 11px;
+      margin-top: 3px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    @media (max-width: 620px) {
+      .advent-grid { grid-template-columns: repeat(4, minmax(54px, 1fr)); }
+    }
     .event-item {
       background: linear-gradient(180deg, #ffffff, #f3f7ff);
       border: 1px solid #dfeaf9;
@@ -541,6 +582,12 @@
       <div id="eventList" class="event-list"></div>
     </div>
 
+    <section class="story-box" style="margin-top:16px;">
+      <h3>🎄 Julkalender</h3>
+      <div id="adventStatus" style="color:var(--muted); font-weight:700;"></div>
+      <div id="adventGrid" class="advent-grid"></div>
+    </section>
+
     <div class="mission-grid">
       <div class="story-box">
         <h3>📖 Story / uppdrag</h3>
@@ -666,6 +713,7 @@
     const SPECIAL_MONSTERS = [
       { id: 'william-king', n: 'William King', event: 'william', rarity: '👑 William Event', value: 2000 },
       { id: 'william-aura-king', n: 'William Aura King', event: 'william', rarity: '✨ William Event', value: 5000 },
+      { id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', rarity: '🎄 Jul-Event', value: 2500 },
       { id: 'linnea', n: 'Linnea', event: 'linnea', rarity: '🌸 Linnea Event', value: 1200 },
       { id: 'theo-king', n: 'Theo King', event: 'theo', rarity: '👑 Theo Event', value: 1500 },
       { id: 'ellen', n: 'Ellen', event: 'dumpling', rarity: '🧁 Dumpling Event', value: 900 },
@@ -677,6 +725,9 @@
     ];
 
     const EVENT_CONFIG = {
+      christmas: { label: 'Jul-Event', active: false, rate: 2, rewards: [
+        { id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }
+      ] },
       william: { label: 'William Event', active: false, rate: 0.5, rewards: [
         { id: 'william-king', name: 'William King', chance: 0.5 },
         { id: 'william-aura-king', name: 'William Aura King', chance: 0.005 }
@@ -716,6 +767,7 @@
     let playSeconds = 0;
     let inventory = {};
     let shinyInventory = {};
+    let adventClaims = {};
     let currentPokemon = null;
     let answer = null;
     let activeBoard = 'money';
@@ -757,6 +809,7 @@
           const palettes = {
             'william-king': '#f0b429',
             'william-aura-king': '#8a5cf6',
+            'jul-pikachu': '#d84a4a',
             'linnea': '#f58ac7',
             'theo-king': '#5d8cff',
             'ellen': '#f6bd60',
@@ -877,6 +930,7 @@
         mode,
         inventory,
         shinyInventory,
+        adventClaims,
         currentRole,
         wins: 0,
         losses: 0
@@ -911,6 +965,7 @@
         mode = state.mode || 'mixed';
         inventory = state.inventory || {};
         shinyInventory = state.shinyInventory || {};
+        adventClaims = state.adventClaims || {};
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
           $('loggedIn').classList.remove('hidden');
@@ -920,6 +975,7 @@
           updateStats();
           renderInventory();
           renderLeaderBoard();
+          renderAdventCalendar();
           return true;
         }
       } catch (e) {}
@@ -1012,7 +1068,10 @@
       if (eventReward) {
         return { id: eventReward.id, name: eventReward.name, shiny: false, rarity: '✨ Event', custom: true };
       }
-      const p = mons[rand(0, mons.length - 1)];
+      if (!mons.length) {
+        mons = [...FALLBACK_MONS];
+      }
+      const p = mons[rand(0, mons.length - 1)] || FALLBACK_MONS[0] || { id: 25, n: 'Pikachu' };
       const shiny = Math.random() < 0.12;
       return { id: p.id, name: p.n, shiny, rarity: shiny ? '✨ Shiny' : 'Vanlig' };
     }
@@ -1258,6 +1317,7 @@
       pushEvent(`${name} loggade in och gick med i världstoppen.`, 'info');
       showBanner(`Välkommen ${name}!`);
       saveProgress();
+      renderAdventCalendar();
     }
 
     async function createAccount() {
@@ -1274,6 +1334,7 @@
       currentUser = null;
       currentPassword = null;
       currentRole = 'player';
+      adventClaims = {};
       $('loggedIn').classList.add('hidden');
       $('loggedOut').classList.remove('hidden');
       $('adminPanel').classList.remove('visible');
@@ -1281,6 +1342,7 @@
       updateRoleUI();
       pushEvent('Du loggade ut och återvände till startmenyn.', 'info');
       saveProgress();
+      renderAdventCalendar();
     }
 
     function resetGame() {
@@ -1402,6 +1464,68 @@
       renderLeaderBoard();
     }
 
+    function renderAdventCalendar() {
+      const grid = $('adventGrid');
+      const status = $('adventStatus');
+      if (!grid || !status) return;
+      const now = new Date();
+      const year = now.getFullYear();
+      const isDecember = now.getMonth() === 11;
+      const today = now.getDate();
+      const claimedCount = Array.from({ length: 24 }, (_, i) => adventClaims[`${year}-${i + 1}`]).filter(Boolean).length;
+
+      status.textContent = !currentUser
+        ? 'Logga in för att öppna din julkalender.'
+        : isDecember
+          ? `${claimedCount} av 24 luckor öppnade`
+          : `Julkalendern öppnar i december ${year}`;
+
+      grid.replaceChildren();
+      for (let day = 1; day <= 24; day += 1) {
+        const key = `${year}-${day}`;
+        const claimed = !!adventClaims[key];
+        const available = !!currentUser && isDecember && day <= today;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'advent-door';
+        button.dataset.day = String(day);
+        if (claimed) button.classList.add('claimed');
+        if (!available && !claimed) button.classList.add('locked');
+        button.disabled = claimed || !available;
+        button.innerHTML = `<span>${claimed ? '✓' : day}</span><span class="door-date">${claimed ? 'Öppnad' : available ? 'Öppna' : 'Låst'}</span>`;
+        button.addEventListener('click', () => claimAdventDoor(day));
+        grid.appendChild(button);
+      }
+    }
+
+    function claimAdventDoor(day) {
+      if (!currentUser) return alert('Logga in först.');
+      const now = new Date();
+      if (now.getMonth() !== 11 || day > now.getDate()) return;
+      const key = `${now.getFullYear()}-${day}`;
+      if (adventClaims[key]) return;
+
+      const coinReward = 25 + day * 10;
+      coins += coinReward;
+      money += coinReward;
+      adventClaims[key] = true;
+
+      if (day === 24) {
+        inventory['jul-pikachu'] = (inventory['jul-pikachu'] || 0) + 1;
+        pushEvent(`Lucka ${day}: +${coinReward} coins, +${coinReward} 💰 och Jul-Pikachu!`, 'good');
+        showBanner('🎄 Lucka 24 öppnad: Jul-Pikachu!');
+      } else {
+        pushEvent(`Lucka ${day}: +${coinReward} coins och +${coinReward} 💰!`, 'good');
+        showBanner(`🎁 Lucka ${day} öppnad: +${coinReward} 💰`);
+      }
+
+      updateStats();
+      renderDex();
+      renderInventory();
+      saveProgress();
+      renderAdventCalendar();
+    }
+
     function bindUI() {
       $('togglePassword').addEventListener('click', () => {
         const input = $('password');
@@ -1495,6 +1619,7 @@
     seedWorldBoard();
     bindUI();
     renderEventControls();
+    renderAdventCalendar();
     updateModeText();
     updateStats();
     updateRoleUI();

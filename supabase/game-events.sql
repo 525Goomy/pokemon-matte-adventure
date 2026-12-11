@@ -39,6 +39,7 @@ with check (exists (
 
 insert into public.game_events (event_key, label, active, rate)
 values
+  ('christmas', 'Jul-Event', false, 2),
   ('william', 'William Event', false, 0.5),
   ('linnea', 'Linnea Event', false, 3),
   ('theo', 'Theo Event', false, 0.1),

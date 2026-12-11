@@ -107,7 +107,11 @@ app.get('*', (_req, res) => {
       if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'vida')) {
         SPECIAL_MONSTERS.push({ id: 'vida', n: 'Vida', event: 'vida', rarity: '🌸 Vida Event', value: 1500 });
       }
+      if (!SPECIAL_MONSTERS.some((monster) => monster.id === 'jul-pikachu')) {
+        SPECIAL_MONSTERS.push({ id: 'jul-pikachu', n: 'Jul-Pikachu', event: 'christmas', rarity: '🎄 Jul-Event', value: 2500 });
+      }
       EVENT_CONFIG.vida = { label: 'Vida Event', active: false, rate: 2, rewards: [{ id: 'vida', name: 'Vida', chance: 100 }] };
+      EVENT_CONFIG.christmas = { label: 'Jul-Event', active: false, rate: 2, rewards: [{ id: 'jul-pikachu', name: 'Jul-Pikachu', chance: 100 }] };
       const addVidaToDex = () => {
         if (!mons.some((monster) => monster.id === 'vida')) mons.push({ id: 'vida', n: 'Vida', custom: true, event: 'vida', rarity: '🌸 Vida Event' });
         if (typeof fillSpawnSuggestions === 'function') fillSpawnSuggestions();
