@@ -1697,6 +1697,8 @@
       const tradeGive = $('tradeGive');
       const battleSelect = $('battleSelect');
       if (!tradeGive || !battleSelect) return;
+      const previousSelections = [tradeGive, battleSelect, $('onlineTradeGive')]
+        .map((select) => select && select.value);
       const owned = Object.entries(inventory).filter(([key, count]) => Number(count) > 0);
       const shinyOwned = Object.entries(shinyInventory).filter(([key, count]) => Number(count) > 0);
       const allOwned = [...owned.map(([id, count]) => ({ id, count, shiny: false })), ...shinyOwned.map(([id, count]) => ({ id, count, shiny: true }))];
@@ -1708,6 +1710,11 @@
       battleSelect.innerHTML = options || '<option value="">Inga Pokémon</option>';
       const onlineTradeGive = $('onlineTradeGive');
       if (onlineTradeGive) onlineTradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
+      [tradeGive, battleSelect, onlineTradeGive].forEach((select, index) => {
+        if (select && previousSelections[index] && [...select.options].some((option) => option.value === previousSelections[index])) {
+          select.value = previousSelections[index];
+        }
+      });
     }
 
     function handleTrade() {
@@ -1719,7 +1726,16 @@
       if (!obj[id] || obj[id] <= 0) return alert('Pokémonen finns inte i lagret längre.');
       obj[id] = Number(obj[id]) - 1;
       if (obj[id] <= 0) delete obj[id];
-      const randomMon = mons[rand(0, mons.length - 1)];
+      const tradePool = mons.filter((pokemon) =>
+        !pokemon.event && !pokemon.calendarOnly && String(pokemon.id) !== id
+      );
+      if (!tradePool.length) {
+        obj[id] = Number(obj[id] || 0) + 1;
+        pushEvent('Ingen annan Pokémon finns att byta mot just nu.', 'info');
+        renderInventory();
+        return;
+      }
+      const randomMon = tradePool[rand(0, tradePool.length - 1)];
       const targetId = randomMon.id;
       if (Math.random() < 0.25) {
         shinyInventory[targetId] = (shinyInventory[targetId] || 0) + 1;
