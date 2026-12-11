@@ -363,10 +363,6 @@ app.get('*', (_req, res) => {
         if (!isPrivileged()) { event.preventDefault(); event.stopImmediatePropagation(); alert('Endast admin/owner kan spawna Pokémon.'); return; }
         const query = String(document.getElementById('spawnSearch')?.value || '').trim().toLowerCase();
         const chosen = mons.find((monster) => monster.n.toLowerCase() === query || String(monster.id).toLowerCase() === query);
-        if (chosen?.calendarOnly) {
-          event.preventDefault(); event.stopImmediatePropagation(); alert('Den här Pokémonen är exklusiv för sin kalenderlucka.');
-          return;
-        }
         if (chosen?.eventSpawnOnly && !EVENT_CONFIG[chosen.event]?.active) {
           event.preventDefault(); event.stopImmediatePropagation(); alert('Starta ' + EVENT_CONFIG[chosen.event].label + ' först.');
           return;

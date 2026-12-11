@@ -1355,7 +1355,7 @@
       if (!mons.length) {
         mons = [...FALLBACK_MONS];
       }
-      const standardMons = mons.filter((pokemon) => !pokemon.event);
+      const standardMons = mons.filter((pokemon) => !pokemon.event && !pokemon.calendarOnly);
       const pool = standardMons.length ? standardMons : FALLBACK_MONS;
       const p = pool[rand(0, pool.length - 1)] || FALLBACK_MONS[0] || { id: 25, n: 'Pikachu' };
       const shiny = Math.random() < 0.12;
