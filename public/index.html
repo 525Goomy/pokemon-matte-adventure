@@ -731,8 +731,15 @@
 
     <section class="section" id="eventCampaignsSection">
       <h2 style="margin-top:0;">📚 Eventkampanjer</h2>
-      <p class="sub">Läs kampanjtexter och belöningsnamn som admin har sparat. Aktiva event kan ge kampanjbelöningar när du svarar på frågor.</p>
+      <p class="sub">Läs eventtexterna för Simpsons: Pibby-katastrofen och Family Guy: Quahogs undergång. Aktiva event kan ge belöningar när du svarar på frågor.</p>
       <div id="eventCampaignCards" class="campaign-grid"></div>
+      <article class="campaign-card" style="margin-top:14px;">
+        <h3>⚡ Megaevent: Två världar – en infektion</h3>
+        <p>Springfield och Quahog har drabbats av samma mystiska infektion.</p>
+        <p>Två världar. Två katastrofer. En enda chans att stoppa smittan.</p>
+        <strong>VILKEN VÄRLD KOMMER DU ATT RÄDDA FÖRST?</strong>
+        <p>🟥 SIMPSONS: PIBBY-KATASTROFEN<br>🟦 FAMILY GUY: QUAHOGS UNDERGÅNG</p>
+      </article>
     </section>
 
     <section class="story-box" style="margin-top:16px;">
@@ -912,14 +919,14 @@
       { id: 'manna', n: 'Manna', event: 'manna', rarity: '💫 Manna Event', value: 1000 },
       { id: 'tilda', n: 'Tilda', event: 'tilda', rarity: '🌼 Tilda Event', value: 950 },
       { id: 'bob', n: 'Bob', event: 'bob', rarity: '💥 Bob Event', value: 1700 },
-      { id: 'flicker-finn', n: 'Glitch-belöning 1', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 4200 },
-      { id: 'null-owl-nova', n: 'Glitch-belöning 2', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 5200 },
-      { id: 'signal-stag-sol', n: 'Glitch-belöning 3', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 6800 },
-      { id: 'static-warden-vex', n: 'Glitch-belöning 4', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Glitch-event', value: 9000 },
-      { id: 'echo-koi-eko', n: 'Rytm-belöning 1', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 4200 },
-      { id: 'metronome-moth-mio', n: 'Rytm-belöning 2', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 5200 },
-      { id: 'pulse-ram-rytm', n: 'Rytm-belöning 3', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 6800 },
-      { id: 'quiet-wolf-vilo', n: 'Rytm-belöning 4', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Rytm-event', value: 9000 },
+      { id: 'flicker-finn', n: 'Korrumperad Springfield-karaktär 1', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 4200 },
+      { id: 'null-owl-nova', n: 'Korrumperad Springfield-karaktär 2', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 5200 },
+      { id: 'signal-stag-sol', n: 'Korrumperad Springfield-karaktär 3', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 6800 },
+      { id: 'static-warden-vex', n: 'Korrumperad Springfield-karaktär 4', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 9000 },
+      { id: 'echo-koi-eko', n: 'Peter (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 4200 },
+      { id: 'metronome-moth-mio', n: 'Stewie (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 5200 },
+      { id: 'pulse-ram-rytm', n: 'Brian (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 6800 },
+      { id: 'quiet-wolf-vilo', n: 'Quahog-invånare (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 9000 },
       { id: 'olle', n: 'Olle', event: 'olle', eventSpawnOnly: true, rarity: '🍞 Olle Event', value: 12000 },
       { id: 'lucas', n: 'Lucas', event: 'lucas', eventSpawnOnly: true, rarity: '🌟 Lucas Event', value: 10000 },
       { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
@@ -1004,41 +1011,77 @@
       bob: { label: 'Bob Event', active: false, rate: 0.5, rewards: [
         { id: 'bob', name: 'Bob', chance: 100 }
       ] },
-      glitchfall: { label: 'Glitch-event', active: false, rate: 2, rewards: [
-        { id: 'flicker-finn', name: 'Glitch-belöning 1', chance: 40 },
-        { id: 'null-owl-nova', name: 'Glitch-belöning 2', chance: 30 },
-        { id: 'signal-stag-sol', name: 'Glitch-belöning 3', chance: 20 },
-        { id: 'static-warden-vex', name: 'Glitch-belöning 4', chance: 10 }
+      glitchfall: { label: 'Simpsons: Pibby-katastrofen', active: false, rate: 2, rewards: [
+        { id: 'flicker-finn', name: 'Korrumperad Springfield-karaktär 1', chance: 40 },
+        { id: 'null-owl-nova', name: 'Korrumperad Springfield-karaktär 2', chance: 30 },
+        { id: 'signal-stag-sol', name: 'Korrumperad Springfield-karaktär 3', chance: 20 },
+        { id: 'static-warden-vex', name: 'Korrumperad Springfield-karaktär 4', chance: 10 }
       ] },
-      rhythmrush: { label: 'Rytm-event', active: false, rate: 2, rewards: [
-        { id: 'echo-koi-eko', name: 'Rytm-belöning 1', chance: 40 },
-        { id: 'metronome-moth-mio', name: 'Rytm-belöning 2', chance: 30 },
-        { id: 'pulse-ram-rytm', name: 'Rytm-belöning 3', chance: 20 },
-        { id: 'quiet-wolf-vilo', name: 'Rytm-belöning 4', chance: 10 }
+      rhythmrush: { label: 'Family Guy: Quahogs undergång', active: false, rate: 2, rewards: [
+        { id: 'echo-koi-eko', name: 'Peter (korrumperad)', chance: 40 },
+        { id: 'metronome-moth-mio', name: 'Stewie (korrumperad)', chance: 30 },
+        { id: 'pulse-ram-rytm', name: 'Brian (korrumperad)', chance: 20 },
+        { id: 'quiet-wolf-vilo', name: 'Quahog-invånare (korrumperad)', chance: 10 }
       ] }
     };
 
     const EVENT_CAMPAIGNS = [
       {
         key: 'glitchfall',
-        title: 'Glitch-event',
-        body: '',
+        title: 'Simpsons: Pibby-katastrofen',
+        body: `Springfield är infekterat!
+
+VARNING! EN OKÄND INFEKTION HAR TAGIT ÖVER SPRINGFIELD!
+
+Pibby-smittan har spridit sig över hela Springfield. Invånarna förvandlas till korrumperade versioner av sig själva och verkligheten börjar gå sönder.
+
+Kan du besegra infektionen och rädda Springfield innan allt försvinner?
+
+EVENTINNEHÅLL
+• Infekterade Springfield
+• Korrumperade Simpsons-karaktärer
+• Episka FNF-musikstrider
+• Stora bossfighter
+• Exklusiva eventbelöningar
+• Hemliga karaktärer att låsa upp
+
+EVENTUPPDRAG: Besegra de infekterade karaktärerna och stoppa smittan!
+
+EVENTSTATUS: INFEKTIONEN HAR BÖRJAT!`,
         cast: [
-          ['flicker-finn', 'Glitch-belöning 1', ''],
-          ['null-owl-nova', 'Glitch-belöning 2', ''],
-          ['signal-stag-sol', 'Glitch-belöning 3', ''],
-          ['static-warden-vex', 'Glitch-belöning 4', '']
+          ['flicker-finn', 'Korrumperad Springfield-karaktär 1', ''],
+          ['null-owl-nova', 'Korrumperad Springfield-karaktär 2', ''],
+          ['signal-stag-sol', 'Korrumperad Springfield-karaktär 3', ''],
+          ['static-warden-vex', 'Korrumperad Springfield-karaktär 4', '']
         ]
       },
       {
         key: 'rhythmrush',
-        title: 'Rytm-event',
-        body: '',
+        title: 'Family Guy: Quahogs undergång',
+        body: `Ingen går säker i Quahog!
+
+QUAHOG HAR FALLIT!
+
+En mystisk svart infektion har invaderat Quahog. Peter, Stewie, Brian och resten av staden hotas av den märkliga smittan.
+
+Världen blir allt mer korrumperad. Samla dina krafter, utmana de infekterade och kämpa dig fram till den slutliga bossen!
+
+EVENTINNEHÅLL
+• Infekterade Quahog
+• Korrumperade Family Guy-karaktärer
+• Intensiva FNF-musikstrider
+• Svåra bossfighter
+• Exklusiva eventbelöningar
+• Hemliga karaktärer att låsa upp
+
+EVENTUPPDRAG: Överlev infektionen och återta Quahog!
+
+EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         cast: [
-          ['echo-koi-eko', 'Rytm-belöning 1', ''],
-          ['metronome-moth-mio', 'Rytm-belöning 2', ''],
-          ['pulse-ram-rytm', 'Rytm-belöning 3', ''],
-          ['quiet-wolf-vilo', 'Rytm-belöning 4', '']
+          ['echo-koi-eko', 'Peter (korrumperad)', ''],
+          ['metronome-moth-mio', 'Stewie (korrumperad)', ''],
+          ['pulse-ram-rytm', 'Brian (korrumperad)', ''],
+          ['quiet-wolf-vilo', 'Quahog-invånare (korrumperad)', '']
         ]
       }
     ];
