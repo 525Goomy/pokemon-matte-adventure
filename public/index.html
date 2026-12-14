@@ -975,6 +975,7 @@
       { id: 150, n: 'Mewtwo' }, { id: 151, n: 'Mew' }, { id: 245, n: 'Suicune' },
       { id: 249, n: 'Lugia' }, { id: 250, n: 'Ho-Oh' }, { id: 493, n: 'Arceus' }
     ];
+    window.FALLBACK_POKEMON = FALLBACK_MONS;
 
     const TRAITS = [
       { id: 'meme', name: 'Meme', multiplier: 1.1 },
@@ -1980,11 +1981,16 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const [key, config] = selected;
       const pokemonIds = config.eventData?.pokemon_ids;
       if ((config.usesPokedexPool || window.GAME_EVENT_CATALOG_KEYS?.has(key)) && Array.isArray(pokemonIds) && pokemonIds.length) {
-        const allowedIds = new Set(pokemonIds.map(Number));
-        const eventPool = mons.filter((pokemon) =>
-          allowedIds.has(Number(pokemon.id)) && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
-        );
-        if (!eventPool.length) return null;
+        const fallbackById = new Map((window.FALLBACK_POKEMON || []).map((pokemon) => [Number(pokemon.id), pokemon]));
+        const eventPool = [...new Set(pokemonIds.map(Number))]
+          .filter((id) => Number.isInteger(id) && id >= 1 && id <= 1025)
+          .map((id) => mons.find((pokemon) =>
+            Number(pokemon.id) === id && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
+          ) || fallbackById.get(id) || { id, n: `Pokémon #${id}` });
+        if (!eventPool.length) {
+          console.error(`Eventet ${key} saknar giltiga Pokémon i sin spawn-pool.`);
+          return null;
+        }
         const pokemon = eventPool[rand(0, eventPool.length - 1)];
         return {
           id: pokemon.id,
