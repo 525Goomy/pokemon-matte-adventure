@@ -330,10 +330,10 @@ app.get('*', (_req, res) => {
           story.style.cssText = 'width:100%;resize:vertical;';
           storyLabel.appendChild(story);
           const namesLabel = document.createElement('label');
-          namesLabel.textContent = 'Fyra belöningsnamn, ett per rad';
+          namesLabel.textContent = campaign.cast.length + ' belöningsnamn, ett per rad';
           const names = document.createElement('textarea');
-          names.rows = 4;
-          names.maxLength = 260;
+          names.rows = campaign.cast.length;
+          names.maxLength = campaign.cast.length * 65;
           names.value = campaign.cast.map(([, name]) => name).join('\\n');
           names.dataset.campaignNames = '';
           names.style.cssText = 'width:100%;resize:vertical;';
@@ -352,8 +352,8 @@ app.get('*', (_req, res) => {
             const storyText = story.value.trim();
             const characterNames = names.value.split('\\n').map((name) => name.trim());
             if (!campaignTitle || campaignTitle.length > 100 || storyText.length > 8000
-                || characterNames.length !== 4 || characterNames.some((name) => !name || name.length > 60)) {
-              status.textContent = 'Ange en titel och exakt fyra belöningsnamn (max 60 tecken vardera).';
+                || characterNames.length !== campaign.cast.length || characterNames.some((name) => !name || name.length > 60)) {
+              status.textContent = 'Ange en titel och exakt ' + campaign.cast.length + ' belöningsnamn (max 60 tecken vardera).';
               return;
             }
             const client = window.supabaseGameClient;

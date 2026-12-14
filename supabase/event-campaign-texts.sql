@@ -6,12 +6,32 @@ create table if not exists public.event_campaign_texts (
   title text not null check (char_length(title) between 1 and 100),
   story_text text not null default '' check (char_length(story_text) <= 8000),
   character_names jsonb not null default '["Belöning 1", "Belöning 2", "Belöning 3", "Belöning 4"]'::jsonb
-    check (case
-      when jsonb_typeof(character_names) = 'array' then jsonb_array_length(character_names) = 4
-      else false
-    end),
+    check (
+      jsonb_typeof(character_names) = 'array'
+      and (
+        (campaign_key = 'glitchfall' and jsonb_array_length(character_names) = 5)
+        or (campaign_key = 'rhythmrush' and jsonb_array_length(character_names) = 4)
+      )
+    ),
   updated_at timestamptz not null default now()
 );
+
+alter table public.event_campaign_texts
+  drop constraint if exists event_campaign_texts_character_names_check;
+update public.event_campaign_texts
+set character_names = character_names || '["Maggie (korrumperad)"]'::jsonb
+where campaign_key = 'glitchfall'
+  and jsonb_typeof(character_names) = 'array'
+  and jsonb_array_length(character_names) = 4;
+alter table public.event_campaign_texts
+  add constraint event_campaign_texts_character_names_check
+  check (
+    jsonb_typeof(character_names) = 'array'
+    and (
+      (campaign_key = 'glitchfall' and jsonb_array_length(character_names) = 5)
+      or (campaign_key = 'rhythmrush' and jsonb_array_length(character_names) = 4)
+    )
+  );
 
 insert into public.event_campaign_texts (campaign_key, title, story_text, character_names)
 values
@@ -19,7 +39,7 @@ values
     'glitchfall',
     'Simpsons: Pibby-katastrofen',
     E'Springfield är infekterat!\n\nVARNING! EN OKÄND INFEKTION HAR TAGIT ÖVER SPRINGFIELD!\n\nPibby-smittan har spridit sig över hela Springfield. Invånarna förvandlas till korrumperade versioner av sig själva och verkligheten börjar gå sönder.\n\nKan du besegra infektionen och rädda Springfield innan allt försvinner?\n\nEVENTINNEHÅLL\n• Infekterade Springfield\n• Korrumperade Simpsons-karaktärer\n• Episka FNF-musikstrider\n• Stora bossfighter\n• Exklusiva eventbelöningar\n• Hemliga karaktärer att låsa upp\n\nEVENTUPPDRAG: Besegra de infekterade karaktärerna och stoppa smittan!\n\nEVENTSTATUS: INFEKTIONEN HAR BÖRJAT!',
-    '["Homer (korrumperad)", "Marge (korrumperad)", "Bart (korrumperad)", "Lisa (korrumperad)"]'::jsonb
+    '["Homer (korrumperad)", "Marge (korrumperad)", "Bart (korrumperad)", "Lisa (korrumperad)", "Maggie (korrumperad)"]'::jsonb
   ),
   (
     'rhythmrush',
@@ -33,7 +53,8 @@ on conflict (campaign_key) do update set
   character_names = excluded.character_names,
   updated_at = now()
 where public.event_campaign_texts.story_text = ''
-   or public.event_campaign_texts.title in ('Glitch-event', 'Rytm-event', 'Glitchhavet: Den vita sprickan', 'Resonansrummet: Hjärtats takt');
+   or public.event_campaign_texts.title in ('Glitch-event', 'Rytm-event', 'Glitchhavet: Den vita sprickan', 'Resonansrummet: Hjärtats takt')
+   or (campaign_key = 'glitchfall' and jsonb_array_length(public.event_campaign_texts.character_names) = 4);
 
 alter table public.event_campaign_texts enable row level security;
 grant select on public.event_campaign_texts to anon, authenticated;

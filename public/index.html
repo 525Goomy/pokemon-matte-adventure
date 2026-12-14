@@ -923,6 +923,7 @@
       { id: 'null-owl-nova', n: 'Marge (korrumperad)', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 5200 },
       { id: 'signal-stag-sol', n: 'Bart (korrumperad)', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 6800 },
       { id: 'static-warden-vex', n: 'Lisa (korrumperad)', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 9000 },
+      { id: 'maggie-corrupted', n: 'Maggie (korrumperad)', event: 'glitchfall', eventSpawnOnly: true, rarity: 'Simpsons: Pibby-katastrofen', value: 12000 },
       { id: 'echo-koi-eko', n: 'Peter (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 4200 },
       { id: 'metronome-moth-mio', n: 'Stewie (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 5200 },
       { id: 'pulse-ram-rytm', n: 'Brian (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 6800 },
@@ -1012,10 +1013,11 @@
         { id: 'bob', name: 'Bob', chance: 100 }
       ] },
       glitchfall: { label: 'Simpsons: Pibby-katastrofen', active: false, rate: 2, rewards: [
-        { id: 'flicker-finn', name: 'Homer (korrumperad)', chance: 40 },
-        { id: 'null-owl-nova', name: 'Marge (korrumperad)', chance: 30 },
+        { id: 'flicker-finn', name: 'Homer (korrumperad)', chance: 35 },
+        { id: 'null-owl-nova', name: 'Marge (korrumperad)', chance: 25 },
         { id: 'signal-stag-sol', name: 'Bart (korrumperad)', chance: 20 },
-        { id: 'static-warden-vex', name: 'Lisa (korrumperad)', chance: 10 }
+        { id: 'static-warden-vex', name: 'Lisa (korrumperad)', chance: 15 },
+        { id: 'maggie-corrupted', name: 'Maggie (korrumperad)', chance: 5 }
       ] },
       rhythmrush: { label: 'Family Guy: Quahogs undergång', active: false, rate: 2, rewards: [
         { id: 'echo-koi-eko', name: 'Peter (korrumperad)', chance: 40 },
@@ -1052,7 +1054,8 @@ EVENTSTATUS: INFEKTIONEN HAR BÖRJAT!`,
           ['flicker-finn', 'Homer (korrumperad)', ''],
           ['null-owl-nova', 'Marge (korrumperad)', ''],
           ['signal-stag-sol', 'Bart (korrumperad)', ''],
-          ['static-warden-vex', 'Lisa (korrumperad)', '']
+          ['static-warden-vex', 'Lisa (korrumperad)', ''],
+          ['maggie-corrupted', 'Maggie (korrumperad)', '']
         ]
       },
       {
