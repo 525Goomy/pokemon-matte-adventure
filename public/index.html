@@ -1031,34 +1031,44 @@
     ];
 
     const ACHIEVEMENT_REWARD_THEMES = ['Cowboy', 'Ninja', 'Pirate', 'Astronaut', 'Samurai', 'Frost', 'Shadow', 'Golden', 'Storm', 'Cosmic'];
+    const ACHIEVEMENT_POKEMON_NAMES = [
+      'Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander', 'Charmeleon', 'Charizard', 'Squirtle', 'Wartortle', 'Blastoise', 'Caterpie',
+      'Metapod', 'Butterfree', 'Weedle', 'Kakuna', 'Beedrill', 'Pidgey', 'Pidgeotto', 'Pidgeot', 'Rattata', 'Raticate',
+      'Spearow', 'Fearow', 'Ekans', 'Arbok', 'Pikachu', 'Raichu', 'Sandshrew', 'Sandslash', 'Nidoran♀', 'Nidorina',
+      'Nidoqueen', 'Nidoran♂', 'Nidorino', 'Nidoking', 'Clefairy', 'Clefable', 'Vulpix', 'Ninetales', 'Jigglypuff', 'Wigglytuff',
+      'Zubat', 'Golbat', 'Oddish', 'Gloom', 'Vileplume', 'Paras', 'Parasect', 'Venonat', 'Venomoth', 'Diglett',
+      'Dugtrio', 'Meowth', 'Persian', 'Psyduck', 'Golduck', 'Mankey', 'Primeape', 'Growlithe', 'Arcanine', 'Poliwag',
+      'Poliwhirl', 'Poliwrath', 'Abra', 'Kadabra', 'Alakazam', 'Machop', 'Machoke', 'Machamp', 'Bellsprout', 'Weepinbell',
+      'Victreebel', 'Tentacool', 'Tentacruel', 'Geodude', 'Graveler', 'Golem', 'Ponyta', 'Rapidash', 'Slowpoke', 'Slowbro',
+      'Magnemite', 'Magneton', 'Farfetchd', 'Doduo', 'Dodrio', 'Seel', 'Dewgong', 'Grimer', 'Muk', 'Shellder',
+      'Cloyster', 'Gastly', 'Haunter', 'Gengar', 'Snorlax', 'Onix', 'Drowzee', 'Hypno', 'Krabby', 'Kingler',
+      'Voltorb', 'Electrode', 'Exeggcute', 'Exeggutor', 'Cubone', 'Marowak', 'Hitmonlee', 'Hitmonchan', 'Lickitung', 'Koffing'
+    ];
     const ACHIEVEMENT_CATEGORIES = [
-      { key: 'captures', name: 'Fångstresa', metric: 'captures', creatures: ['Silkbug', 'Sandfox', 'Emberpup', 'Reefkit', 'Mossstag', 'Thunderhare', 'Cloudmole', 'Moonbadger', 'Starwolf', 'Sunwyrm'], goals: [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500] },
-      { key: 'pokedex', name: 'Pokédexjägare', metric: 'pokedex', creatures: ['Mapmoth', 'Compasscrow', 'Trailcub', 'Atlasowl', 'Pathlynx', 'Questyak', 'Chartdrake', 'Northstar', 'Worldstag', 'Cosmosaur'], goals: [1, 10, 25, 50, 100, 151, 251, 386, 721, 1025] },
-      { key: 'shiny', name: 'Shiny-samlare', metric: 'shiny', creatures: ['Glimmerling', 'Prismouse', 'Shinelamb', 'Auroraven', 'Crystalynx', 'Radiantoad', 'Sparkfin', 'Opalisk', 'Dazzlehawk', 'Luminox'], goals: [1, 2, 5, 10, 25, 50, 100, 150, 250, 500] },
-      { key: 'score', name: 'Poängmästare', metric: 'score', creatures: ['Pointpup', 'Scoreclaw', 'Summitowl', 'Peakram', 'Victoraptor', 'Crownlynx', 'Triumphox', 'Championyx', 'Gloryhorn', 'Apexwyrm'], goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'levels', name: 'Nivåklättrare', metric: 'level', creatures: ['Stepkit', 'Climbhare', 'Ridgefox', 'Cragowl', 'Summitstag', 'Highlandox', 'Peakdrake', 'Ascendram', 'Skybloom', 'Everestaur'], goals: [2, 3, 5, 10, 20, 30, 50, 75, 100, 200] },
-      { key: 'money', name: 'Pengasamlare', metric: 'money', creatures: ['Copperbug', 'Silvermole', 'Goldpup', 'Jadehorn', 'Rubylynx', 'Coincrow', 'Vaultbear', 'Mintmoth', 'Treasuretoad', 'Fortunox'], goals: [100, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000, 5000000] },
-      { key: 'coins', name: 'Myntjägare', metric: 'coins', creatures: ['Pennyhare', 'Nickelfin', 'Dimefox', 'Quarterowl', 'Tokenkit', 'Medalram', 'Mintstag', 'Vaultyak', 'Treasuremoth', 'Fortunadrake'], goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'time', name: 'Tidsmästare', metric: 'time', creatures: ['Tickbug', 'Clockkit', 'Minuteowl', 'Hourhound', 'Dialmoth', 'Pendulynx', 'Chronocub', 'Timetusk', 'Epochram', 'Eternox'], goals: [5, 30, 60, 180, 360, 600, 1200, 2400, 5000, 10000] },
-      { key: 'streak', name: 'Svitspecialist', metric: 'streak', creatures: ['Combofox', 'Chaincub', 'Rhythmhare', 'Flowfin', 'Runewolf', 'Swiftstag', 'Flarelynx', 'Rapidram', 'Blazehorn', 'Endlessaur'], goals: [3, 5, 10, 15, 25, 50, 75, 100, 150, 250] },
-      { key: 'events', name: 'Eventjägare', metric: 'events', creatures: ['Festbug', 'Paradecub', 'Carnivalcrow', 'Maskmoth', 'Confettifin', 'Fireworkfox', 'Festivalram', 'Spotlightowl', 'Grandfinale', 'Celebrasaur'], goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50] },
-      { key: 'questions', name: 'Mattehjälte', metric: 'questions', creatures: ['Numberling', 'Addipup', 'Subtracat', 'Multiploon', 'Divifin', 'Fractionsheep', 'Equationowl', 'Calculynx', 'Theoremram', 'Mathemagox'], goals: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] }
+      { key: 'captures', name: 'Fångstresa', metric: 'captures', goals: [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500] },
+      { key: 'pokedex', name: 'Pokédexjägare', metric: 'pokedex', goals: [1, 10, 25, 50, 100, 151, 251, 386, 721, 1025] },
+      { key: 'shiny', name: 'Shiny-samlare', metric: 'shiny', goals: [1, 2, 5, 10, 25, 50, 100, 150, 250, 500] },
+      { key: 'score', name: 'Poängmästare', metric: 'score', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
+      { key: 'levels', name: 'Nivåklättrare', metric: 'level', goals: [2, 3, 5, 10, 20, 30, 50, 75, 100, 200] },
+      { key: 'money', name: 'Pengasamlare', metric: 'money', goals: [100, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000, 5000000] },
+      { key: 'coins', name: 'Myntjägare', metric: 'coins', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
+      { key: 'time', name: 'Tidsmästare', metric: 'time', goals: [5, 30, 60, 180, 360, 600, 1200, 2400, 5000, 10000] },
+      { key: 'streak', name: 'Svitspecialist', metric: 'streak', goals: [3, 5, 10, 15, 25, 50, 75, 100, 150, 250] },
+      { key: 'events', name: 'Eventjägare', metric: 'events', goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50] },
+      { key: 'questions', name: 'Mattehjälte', metric: 'questions', goals: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] }
     ];
     const ACHIEVEMENT_ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-    const ACHIEVEMENTS = ACHIEVEMENT_CATEGORIES.flatMap((category) =>
+    const ACHIEVEMENTS = ACHIEVEMENT_CATEGORIES.flatMap((category, categoryIndex) =>
       category.goals.map((goal, index) => {
         const tier = index + 1;
+        const pokemonName = ACHIEVEMENT_POKEMON_NAMES[(categoryIndex * 10) + index];
         const reward = {
           id: `achievement-${category.key}-${tier}`,
-          n: `${ACHIEVEMENT_REWARD_THEMES[index]} ${category.creatures[index]}`,
+          n: `${ACHIEVEMENT_REWARD_THEMES[index]} ${pokemonName}`,
           rarity: '🏆 Achievement-belöning',
           value: 5000 + tier * 500,
           achievement: true
         };
-        if (category.key === 'events' && tier === 4) {
-          reward.n = 'Astronaut-Snorlax';
-          reward.quantity = 2;
-        }
         SPECIAL_MONSTERS.push(reward);
         return {
           id: `achievement-${category.key}-${tier}`,
