@@ -1055,6 +1055,10 @@
           value: 5000 + tier * 500,
           achievement: true
         };
+        if (category.key === 'events' && tier === 4) {
+          reward.n = 'Astronaut-Snorlax';
+          reward.quantity = 2;
+        }
         SPECIAL_MONSTERS.push(reward);
         return {
           id: `achievement-${category.key}-${tier}`,
@@ -2177,7 +2181,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const progress = document.createElement('p');
         progress.textContent = `${Math.min(current, achievement.goal)} / ${achievement.goal} ${category.name.toLowerCase()}`;
         const reward = document.createElement('p');
-        reward.textContent = `Belöning: ${achievement.reward.n}${unlocked ? ' – erhållen' : ''}`;
+        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
+        reward.textContent = `Belöning: ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}${unlocked ? ' – erhållen' : ''}`;
         card.append(title, progress, reward);
         host.appendChild(card);
       });
@@ -2195,8 +2200,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         if (achievementClaims[achievement.id]) return;
         if (metrics[achievement.category] < achievement.goal) return;
         achievementClaims[achievement.id] = true;
-        inventory[achievement.reward.id] = Number(inventory[achievement.reward.id] || 0) + 1;
-        pushEvent(`🏆 ${achievement.title} upplåst! Du fick ${achievement.reward.n}.`, 'good');
+        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
+        inventory[achievement.reward.id] = Number(inventory[achievement.reward.id] || 0) + rewardQuantity;
+        pushEvent(`🏆 ${achievement.title} upplåst! Du fick ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}.`, 'good');
         changed = true;
       });
       renderAchievements();
