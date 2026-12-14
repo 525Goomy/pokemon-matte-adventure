@@ -312,6 +312,7 @@
       window.__suppressPokemonInventorySync = false;
       return true;
     }
+    window.refreshSupabasePokemonInventory = refreshPokemonInventory;
 
     async function pollPokemonInventory() {
       if (!authUser || !window.getPlayerSave) return;
@@ -632,6 +633,7 @@
       message(`Inloggad som ${authUsername}${authRole === 'player' ? '' : ` (${authRole})`}.`, 'good');
       await window.renderLeaderBoard();
       if (typeof window.updateLeaderboardFromCurrent === 'function') window.updateLeaderboardFromCurrent();
+      if (typeof window.refreshLiveGameEvents === 'function') void window.refreshLiveGameEvents();
     }
 
     replaceButton('createAccount', async () => {
@@ -682,6 +684,7 @@
       if (inbox) inbox.textContent = 'Logga in för att se bytesförslag.';
       renderSurpriseTradeState(null);
       if (typeof window.logoutUser === 'function') window.logoutUser();
+      if (typeof window.refreshLiveGameEvents === 'function') void window.refreshLiveGameEvents();
     });
     replaceButton('sendOnlineTrade', sendChristmasTrade);
     replaceButton('joinSurpriseTrade', joinSurpriseTrade);

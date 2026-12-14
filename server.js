@@ -245,7 +245,9 @@ app.get('*', (_req, res) => {
         const config = EVENT_CONFIG[key];
         const client = window.supabaseGameClient;
         if (!config || !client) { alert('Supabase är inte anslutet. Eventet sparades inte.'); return false; }
-        const { error } = await client.from('game_events').upsert({ event_key: key, label: config.label, active: !!config.active, rate: Number(config.rate), updated_at: new Date().toISOString() }, { onConflict: 'event_key' });
+        const row = { event_key: key, label: config.label, active: !!config.active, rate: Number(config.rate), starts_at: config.startsAt || null, ends_at: config.endsAt || null, updated_at: new Date().toISOString() };
+        if (config.eventData) row.event_data = config.eventData;
+        const { error } = await client.from('game_events').upsert(row, { onConflict: 'event_key' });
         if (error) { console.error(error); alert('Kunde inte spara event. Kontrollera game-events SQL och adminrollen.'); return false; }
         return true;
       }
@@ -281,8 +283,17 @@ app.get('*', (_req, res) => {
           toggle.addEventListener('click', async () => {
             if (!isPrivileged()) return alert('Endast admin/owner får ändra events.');
             const before = config.active; config.active = !before;
-            if (!(await persistEvent(key))) config.active = before;
-            else { pushEvent(config.label + (config.active ? ' startat globalt.' : ' avstängt globalt.'), config.active ? 'good' : 'info'); }
+            const beforeStartsAt = config.startsAt;
+            const beforeEndsAt = config.endsAt;
+            config.startsAt = null;
+            config.endsAt = null;
+            if (!(await persistEvent(key))) {
+              config.active = before;
+              config.startsAt = beforeStartsAt;
+              config.endsAt = beforeEndsAt;
+            } else {
+              pushEvent(config.label + (config.active ? ' startat globalt.' : ' avstängt globalt.'), config.active ? 'good' : 'info');
+            }
             renderEventControls();
           });
           row.append(label, rate, toggle);
@@ -415,14 +426,23 @@ app.get('*', (_req, res) => {
       async function loadEvents() {
         const client = window.supabaseGameClient;
         if (!client) return;
-        const { data, error } = await client.from('game_events').select('event_key, active, rate').limit(100);
+        const { data, error } = await client.from('game_events').select('event_key, active, rate, starts_at, ends_at').limit(100);
         if (error) { console.error('Events kunde inte läsas:', error.message); return; }
         let changed = false;
         (data || []).forEach((event) => {
           const config = EVENT_CONFIG[event.event_key];
           if (!config) return;
-          if (config.active !== !!event.active || Number(config.rate) !== Number(event.rate)) changed = true;
-          config.active = !!event.active;
+          const now = Date.now();
+          const start = event.starts_at ? Date.parse(event.starts_at) : null;
+          const end = event.ends_at ? Date.parse(event.ends_at) : null;
+          const scheduled = Number.isFinite(start) || Number.isFinite(end);
+          const active = scheduled
+            ? (start === null || !Number.isFinite(start) || now >= start) && (end === null || !Number.isFinite(end) || now < end)
+            : !!event.active;
+          if (config.active !== active || Number(config.rate) !== Number(event.rate)) changed = true;
+          config.active = active;
+          config.startsAt = event.starts_at || null;
+          config.endsAt = event.ends_at || null;
           if (Number.isFinite(Number(event.rate))) config.rate = Number(event.rate);
         });
         if (changed) renderEventControls();

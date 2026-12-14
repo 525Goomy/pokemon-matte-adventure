@@ -288,6 +288,15 @@
     .achievement-card.earned { border-color: #f0c64d; background: #fff9df; }
     .achievement-card h3 { margin: 0 0 6px; font-size: 15px; }
     .achievement-card p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+    .game-event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+    .game-event-card { border: 1px solid #dfe7f3; border-radius: 16px; padding: 14px; background: #fff; }
+    .game-event-card.active { border-color: #42b883; background: #f0fff8; }
+    .game-event-card img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; }
+    .event-status { font-weight: 900; color: var(--muted); }
+    .event-status.active { color: #16794f; }
+    .event-quest, .event-shop-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid #e8edf5; }
+    .event-popup-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.65); display: grid; place-items: center; padding: 16px; }
+    .event-popup-card { width: min(520px, 100%); background: white; border-radius: 20px; padding: 20px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
     .region-missions { display: grid; gap: 7px; margin-top: 10px; }
     .region-mission { background: #fff; border: 1px solid #e8edf6; border-radius: 10px; padding: 8px 10px; }
     .region-mission.done { border-color: #88d5af; background: #effbf5; }
@@ -655,6 +664,7 @@
       .region-event-grid { grid-template-columns: 1fr; }
       .region-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .achievement-grid { grid-template-columns: 1fr; }
+      .game-event-grid { grid-template-columns: 1fr; }
       .dexGrid { grid-template-columns: repeat(3,1fr); }
       .answers { grid-template-columns: 1fr; }
     }
@@ -779,6 +789,13 @@
     <section class="story-box" id="christmasQuestsSection" data-tutorial-target="quests" style="margin-top:16px;">
       <h3>🎅 Juluppdrag</h3>
       <div id="christmasQuests"></div>
+    </section>
+
+    <section class="section" id="gameEventsSection">
+      <h2 style="margin-top:0;">🎪 Events</h2>
+      <p class="sub">Tjäna eventvaluta, klara uppdrag och byt poäng mot Pokémon. Nya Pokémon kommer från det riktiga Pokédexet.</p>
+      <div id="gameEventStatus" role="status" class="sub"></div>
+      <div id="gameEventGrid" class="game-event-grid"></div>
     </section>
 
     <section class="section" id="eventCampaignsSection">
@@ -1146,6 +1163,7 @@
       galar: { label: 'Galar Region-event', active: false, rate: 1.5, rewards: [{ id: 'galar-master', name: 'Galar Mästare', chance: 100 }] },
       paldea: { label: 'Paldea Region-event', active: false, rate: 1.5, rewards: [{ id: 'paldea-master', name: 'Paldea Mästare', chance: 100 }] }
     };
+    window.EVENT_CONFIG = EVENT_CONFIG;
 
     const REGION_EVENTS = [
       { key: 'kanto', name: 'Kanto', min: 1, max: 151, code: 'KANTO2026' },
@@ -1716,6 +1734,12 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
+    function getActiveEventMultiplier(key) {
+      return Math.max(1, ...Object.values(EVENT_CONFIG)
+        .filter((config) => config.active)
+        .map((config) => Number(config.eventData?.[key]) || 1));
+    }
+
     function shuffle(array) {
       return [...array].sort(() => Math.random() - 0.5);
     }
@@ -1909,6 +1933,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('name').textContent = currentPokemon.name;
       $('rarity').textContent = currentPokemon.rarity;
       const img = $('pokemonImg');
+      img.style.width = currentPokemon.sizeMode === 'tiny' ? '80px' : currentPokemon.sizeMode === 'giant' ? '190px' : '130px';
+      img.style.height = img.style.width;
       img.src = spriteUrl(currentPokemon.id, currentPokemon.shiny);
       img.alt = currentPokemon.name;
       img.onerror = () => {
@@ -1924,45 +1950,71 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         config.active && (!REGION_EVENTS.some((region) => region.key === key) || regionalUnlocks.includes(key))
       );
       if (!activeEvents.length) return null;
-      const roll = Math.random() * 100;
-      let cursor = 0;
-      for (const [key, config] of activeEvents) {
-        cursor += Number(config.rate);
-        if (roll <= cursor) {
-          const region = REGION_EVENTS.find((item) => item.key === key);
-          if (region) {
-            const regionalPool = mons.filter((pokemon) => {
-              const id = Number(pokemon.id);
-              return Number.isInteger(id) && id >= region.min && id <= region.max
-                && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly;
-            });
-            if (!regionalPool.length) return null;
-            const pokemon = regionalPool[rand(0, regionalPool.length - 1)];
-            return { id: pokemon.id, name: pokemon.n, eventKey: key, regional: true };
-          }
-          const total = config.rewards.reduce((sum, reward) => sum + Number(reward.chance), 0);
-          let r = Math.random() * total;
-          let amount = 0;
-          for (const reward of config.rewards) {
-            amount += Number(reward.chance);
-            if (r <= amount) return { id: reward.id, name: reward.name, eventKey: key };
-          }
-          return { id: config.rewards[0].id, name: config.rewards[0].name, eventKey: key };
+      const eventRate = (config) => Math.max(0, Math.min(100, Number(config.rate) || 0));
+      const totalRate = activeEvents.reduce((sum, [, config]) => sum + eventRate(config), 0);
+      if (!totalRate || Math.random() * 100 >= Math.min(100, totalRate)) return null;
+      let selectedRoll = Math.random() * totalRate;
+      let selected = activeEvents[activeEvents.length - 1];
+      for (const event of activeEvents) {
+        selectedRoll -= eventRate(event[1]);
+        if (selectedRoll < 0) {
+          selected = event;
+          break;
         }
       }
-      return null;
+
+      const [key, config] = selected;
+      const pokemonIds = config.eventData?.pokemon_ids;
+      if ((config.usesPokedexPool || window.GAME_EVENT_CATALOG_KEYS?.has(key)) && Array.isArray(pokemonIds) && pokemonIds.length) {
+        const allowedIds = new Set(pokemonIds.map(Number));
+        const eventPool = mons.filter((pokemon) =>
+          allowedIds.has(Number(pokemon.id)) && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
+        );
+        if (!eventPool.length) return null;
+        const pokemon = eventPool[rand(0, eventPool.length - 1)];
+        return {
+          id: pokemon.id,
+          name: pokemon.n,
+          eventKey: key,
+          regional: true,
+          sizeMode: config.eventData?.size_mode,
+          custom: false
+        };
+      }
+      const region = REGION_EVENTS.find((item) => item.key === key);
+      if (region) {
+        const regionalPool = mons.filter((pokemon) => {
+          const id = Number(pokemon.id);
+          return Number.isInteger(id) && id >= region.min && id <= region.max
+            && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly;
+        });
+        if (!regionalPool.length) return null;
+        const pokemon = regionalPool[rand(0, regionalPool.length - 1)];
+        return { id: pokemon.id, name: pokemon.n, eventKey: key, regional: true, custom: false };
+      }
+      const total = config.rewards.reduce((sum, reward) => sum + Number(reward.chance), 0);
+      let roll = Math.random() * total;
+      for (const reward of config.rewards) {
+        roll -= Number(reward.chance);
+        if (roll < 0) return { id: reward.id, name: reward.name, eventKey: key, custom: true };
+      }
+      const fallbackReward = config.rewards[0];
+      return fallbackReward ? { id: fallbackReward.id, name: fallbackReward.name, eventKey: key, custom: true } : null;
     }
 
     function rollPokemon() {
       const eventReward = maybeTriggerEventReward();
       if (eventReward) {
+        const eventShiny = (eventReward.regional || eventReward.custom === false)
+          && Math.random() < Math.min(1, (Number(window.__pokemonShinyChance) || 0.12) * getActiveEventMultiplier('shiny_multiplier'));
         return {
           id: eventReward.id,
           name: eventReward.name,
-          shiny: false,
-          rarity: '✨ Event',
-          custom: !eventReward.regional,
-          eventKey: eventReward.eventKey
+          shiny: eventShiny,
+          rarity: eventShiny ? '✨ Shiny Event' : '✨ Event',
+          custom: !eventReward.regional && eventReward.custom !== false,
+          eventKey: eventReward.eventKey,
+          sizeMode: eventReward.sizeMode
         };
       }
       if (!mons.length) {
@@ -1971,7 +2023,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const standardMons = mons.filter((pokemon) => !pokemon.event && !pokemon.calendarOnly);
       const pool = standardMons.length ? standardMons : FALLBACK_MONS;
       const p = pool[rand(0, pool.length - 1)] || FALLBACK_MONS[0] || { id: 25, n: 'Pikachu' };
-      const shiny = Math.random() < 0.12;
+      const baseShinyChance = Number.isFinite(Number(window.__pokemonShinyChance)) ? Number(window.__pokemonShinyChance) : 0.12;
+      const shinyChance = Math.min(1, baseShinyChance * getActiveEventMultiplier('shiny_multiplier'));
+      const shiny = Math.random() < shinyChance;
       return { id: p.id, name: p.n, shiny, rarity: shiny ? '✨ Shiny' : 'Vanlig' };
     }
 
@@ -1980,9 +2034,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
       if (String(value) === String(answer)) {
         streak += 1;
-        score += 10 + streak * 2;
-        coins += 10;
-        money += 20;
+        score += Math.round((10 + streak * 2) * getActiveEventMultiplier('xp_multiplier'));
+        const rewardMultiplier = getActiveEventMultiplier('reward_multiplier');
+        coins += Math.round(10 * rewardMultiplier);
+        money += Math.round(20 * rewardMultiplier);
         caught += 1;
         qCount += 1;
         level = 1 + Math.floor(score / 120);
@@ -2026,6 +2081,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const correctBtn = [...document.querySelectorAll('.ans')].find(x => x.textContent === String(answer));
         if (correctBtn) correctBtn.style.background = '#d9f8e9';
         pushEvent(`Fel svar. Rätt svar var ${answer}.`, 'bad');
+      }
+
+      if (String(value) === String(answer) && typeof window.recordGameEventActions === 'function') {
+        const eventActions = ['question', 'correct', 'catch', ...(currentPokemon.shiny ? ['shiny'] : [])];
+        void window.recordGameEventActions(eventActions);
       }
 
       updateStats();
@@ -2501,6 +2561,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         pushEvent(`Du förlorade mot ${enemy.n}. -${penalty} 💰`, 'bad');
       }
       updateStats();
+      if (typeof window.recordGameEventActions === 'function') {
+        void window.recordGameEventActions(['battle']);
+      }
       saveProgress();
       renderLeaderBoard();
     }
@@ -3038,5 +3101,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     makeQuestion();
     pushEvent('Välkommen till Pokémon Matteäventyr. Sälj, handla, slåss och bygg ditt mästerliga Pokédex.', 'info');
   </script>
+  <script src="/event-system.js"></script>
 </body>
 </html>
