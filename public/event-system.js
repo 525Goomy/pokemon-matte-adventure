@@ -907,11 +907,28 @@
     async function updateRow(row, values) {
       const database = client();
       if (!isAdmin() || !database) return;
-      const { error } = await database.from('game_events').update({ ...values, updated_at: new Date().toISOString() }).eq('event_key', row.event_key);
+      const payload = { ...values, updated_at: new Date().toISOString() };
+      const { data, error } = await database
+        .from('game_events')
+        .update(payload)
+        .eq('event_key', row.event_key)
+        .select('event_key')
+        .maybeSingle();
       if (error) {
         console.error('Eventuppdateringen misslyckades:', error);
-        alert(`Eventet kunde inte uppdateras: ${error.message}`);
+        alert(`Eventet kunde inte startas eller stoppas: ${error.message}`);
         return;
+      }
+      if (!data) {
+        alert('Eventet uppdaterades inte. Kontrollera att ditt konto har admin/owner-roll i Supabase.');
+        return;
+      }
+      Object.assign(row, payload);
+      const config = window.EVENT_CONFIG[row.event_key];
+      if (config) {
+        config.active = !!row.active;
+        config.startsAt = row.starts_at || null;
+        config.endsAt = row.ends_at || null;
       }
       await fetchEvents();
       renderAdminList();

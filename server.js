@@ -247,8 +247,13 @@ app.get('*', (_req, res) => {
         if (!config || !client) { alert('Supabase är inte anslutet. Eventet sparades inte.'); return false; }
         const row = { event_key: key, label: config.label, active: !!config.active, rate: Number(config.rate), starts_at: config.startsAt || null, ends_at: config.endsAt || null, updated_at: new Date().toISOString() };
         if (config.eventData) row.event_data = config.eventData;
-        const { error } = await client.from('game_events').upsert(row, { onConflict: 'event_key' });
+        const { data, error } = await client
+          .from('game_events')
+          .upsert(row, { onConflict: 'event_key' })
+          .select('event_key')
+          .maybeSingle();
         if (error) { console.error(error); alert('Kunde inte spara event. Kontrollera game-events SQL och adminrollen.'); return false; }
+        if (!data) { alert('Eventet uppdaterades inte. Kontrollera att ditt konto har admin/owner-roll i Supabase.'); return false; }
         return true;
       }
 
@@ -426,7 +431,7 @@ app.get('*', (_req, res) => {
       async function loadEvents() {
         const client = window.supabaseGameClient;
         if (!client) return;
-        const { data, error } = await client.from('game_events').select('event_key, active, rate, starts_at, ends_at').limit(100);
+        const { data, error } = await client.from('game_events').select('event_key, active, rate, starts_at, ends_at').limit(300);
         if (error) { console.error('Events kunde inte läsas:', error.message); return; }
         let changed = false;
         (data || []).forEach((event) => {
