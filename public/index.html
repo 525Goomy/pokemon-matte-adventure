@@ -261,6 +261,18 @@
     .campaign-chapters { padding-left: 20px; line-height: 1.55; }
     .campaign-cast { display: grid; gap: 7px; margin-top: 10px; }
     .campaign-cast-row { background: #fff; border: 1px solid #e8edf6; border-radius: 10px; padding: 8px 10px; }
+    .region-event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .region-map-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .region-map-node { background: #eef3f8; border: 2px solid #d6dfeb; border-radius: 16px; padding: 12px; text-align: center; color: #6d7a8d; }
+    .region-map-node.unlocked { background: linear-gradient(145deg, #edfaff, #f8fbff); border-color: #42b8d9; color: var(--ink); box-shadow: 0 8px 18px rgba(66,184,217,.12); }
+    .region-map-node.completed { border-color: #20a56b; background: #effbf5; }
+    .region-map-node strong { display: block; margin-bottom: 4px; }
+    .region-event-card { background: linear-gradient(145deg, #f7fbff, #eef4ff); border: 1px solid #dce5fb; border-radius: 16px; padding: 14px; }
+    .region-event-card h3 { margin: 0 0 6px; }
+    .region-missions { display: grid; gap: 7px; margin-top: 10px; }
+    .region-mission { background: #fff; border: 1px solid #e8edf6; border-radius: 10px; padding: 8px 10px; }
+    .region-mission.done { border-color: #88d5af; background: #effbf5; }
+    .region-count { font-size: 12px; font-weight: 900; color: #526173; }
     .event-list {
       display: grid;
       gap: 8px;
@@ -621,6 +633,8 @@
       .grid { grid-template-columns: 1fr; }
       .mission-grid { grid-template-columns: 1fr; }
       .campaign-grid { grid-template-columns: 1fr; }
+      .region-event-grid { grid-template-columns: 1fr; }
+      .region-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dexGrid { grid-template-columns: repeat(3,1fr); }
       .answers { grid-template-columns: 1fr; }
     }
@@ -740,6 +754,13 @@
         <strong>VILKEN VÄRLD KOMMER DU ATT RÄDDA FÖRST?</strong>
         <p>🟥 SIMPSONS: PIBBY-KATASTROFEN<br>🟦 FAMILY GUY: QUAHOGS UNDERGÅNG</p>
       </article>
+    </section>
+
+    <section class="section" id="regionalEventsSection">
+      <h2 style="margin-top:0;">🗺️ Region-event</h2>
+      <p class="sub">Varje region har fem utmaningar: hemlig fångst, trade, shiny-race, hemlig kod och megagiva. Räknarna visar dina exakta fångstantal.</p>
+      <div id="regionMap" class="region-map-grid"></div>
+      <div id="regionalEventGrid" class="region-event-grid"></div>
     </section>
 
     <section class="story-box" style="margin-top:16px;">
@@ -928,6 +949,15 @@
       { id: 'metronome-moth-mio', n: 'Stewie (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 5200 },
       { id: 'pulse-ram-rytm', n: 'Brian (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 6800 },
       { id: 'quiet-wolf-vilo', n: 'Quahog-invånare (korrumperad)', event: 'rhythmrush', eventSpawnOnly: true, rarity: 'Family Guy: Quahogs undergång', value: 9000 },
+      { id: 'kanto-master', n: 'Kanto Mästare', event: 'kanto', eventSpawnOnly: true, rarity: '🗺️ Kanto Region', value: 12000 },
+      { id: 'johto-master', n: 'Johto Mästare', event: 'johto', eventSpawnOnly: true, rarity: '🗺️ Johto Region', value: 14000 },
+      { id: 'hoenn-master', n: 'Hoenn Mästare', event: 'hoenn', eventSpawnOnly: true, rarity: '🗺️ Hoenn Region', value: 16000 },
+      { id: 'sinnoh-master', n: 'Sinnoh Mästare', event: 'sinnoh', eventSpawnOnly: true, rarity: '🗺️ Sinnoh Region', value: 18000 },
+      { id: 'unova-master', n: 'Unova Mästare', event: 'unova', eventSpawnOnly: true, rarity: '🗺️ Unova Region', value: 20000 },
+      { id: 'kalos-master', n: 'Kalos Mästare', event: 'kalos', eventSpawnOnly: true, rarity: '🗺️ Kalos Region', value: 22000 },
+      { id: 'alola-master', n: 'Alola Mästare', event: 'alola', eventSpawnOnly: true, rarity: '🗺️ Alola Region', value: 24000 },
+      { id: 'galar-master', n: 'Galar Mästare', event: 'galar', eventSpawnOnly: true, rarity: '🗺️ Galar Region', value: 26000 },
+      { id: 'paldea-master', n: 'Paldea Mästare', event: 'paldea', eventSpawnOnly: true, rarity: '🗺️ Paldea Region', value: 28000 },
       { id: 'olle', n: 'Olle', event: 'olle', eventSpawnOnly: true, rarity: '🍞 Olle Event', value: 12000 },
       { id: 'lucas', n: 'Lucas', event: 'lucas', eventSpawnOnly: true, rarity: '🌟 Lucas Event', value: 10000 },
       { id: 'grinch-gengar', n: 'Grinch-Gengar', event: 'christmas', rarity: '👹 Julboss', value: 18000 },
@@ -1024,7 +1054,37 @@
         { id: 'metronome-moth-mio', name: 'Stewie (korrumperad)', chance: 30 },
         { id: 'pulse-ram-rytm', name: 'Brian (korrumperad)', chance: 20 },
         { id: 'quiet-wolf-vilo', name: 'Quahog-invånare (korrumperad)', chance: 10 }
-      ] }
+      ] },
+      kanto: { label: 'Kanto Region-event', active: false, rate: 1.5, rewards: [{ id: 'kanto-master', name: 'Kanto Mästare', chance: 100 }] },
+      johto: { label: 'Johto Region-event', active: false, rate: 1.5, rewards: [{ id: 'johto-master', name: 'Johto Mästare', chance: 100 }] },
+      hoenn: { label: 'Hoenn Region-event', active: false, rate: 1.5, rewards: [{ id: 'hoenn-master', name: 'Hoenn Mästare', chance: 100 }] },
+      sinnoh: { label: 'Sinnoh Region-event', active: false, rate: 1.5, rewards: [{ id: 'sinnoh-master', name: 'Sinnoh Mästare', chance: 100 }] },
+      unova: { label: 'Unova Region-event', active: false, rate: 1.5, rewards: [{ id: 'unova-master', name: 'Unova Mästare', chance: 100 }] },
+      kalos: { label: 'Kalos Region-event', active: false, rate: 1.5, rewards: [{ id: 'kalos-master', name: 'Kalos Mästare', chance: 100 }] },
+      alola: { label: 'Alola Region-event', active: false, rate: 1.5, rewards: [{ id: 'alola-master', name: 'Alola Mästare', chance: 100 }] },
+      galar: { label: 'Galar Region-event', active: false, rate: 1.5, rewards: [{ id: 'galar-master', name: 'Galar Mästare', chance: 100 }] },
+      paldea: { label: 'Paldea Region-event', active: false, rate: 1.5, rewards: [{ id: 'paldea-master', name: 'Paldea Mästare', chance: 100 }] }
+    };
+
+    const REGION_EVENTS = [
+      { key: 'kanto', name: 'Kanto', min: 1, max: 151, code: 'KANTO2026' },
+      { key: 'johto', name: 'Johto', min: 152, max: 251, code: 'JOHTO2026' },
+      { key: 'hoenn', name: 'Hoenn', min: 252, max: 386, code: 'HOENN2026' },
+      { key: 'sinnoh', name: 'Sinnoh', min: 387, max: 493, code: 'SINNOH2026' },
+      { key: 'unova', name: 'Unova', min: 494, max: 649, code: 'UNOVA2026' },
+      { key: 'kalos', name: 'Kalos', min: 650, max: 721, code: 'KALOS2026' },
+      { key: 'alola', name: 'Alola', min: 722, max: 809, code: 'ALOLA2026' },
+      { key: 'galar', name: 'Galar', min: 810, max: 905, code: 'GALAR2026' },
+      { key: 'paldea', name: 'Paldea', min: 906, max: 1025, code: 'PALDEA2026' }
+    ];
+    window.REGION_EVENTS = REGION_EVENTS;
+
+    window.bumpRegionalTradeProgress = function bumpRegionalTradeProgress(regionKey) {
+      const region = REGION_EVENTS.find((item) => item.key === regionKey);
+      if (!region) return;
+      const progress = getRegionalProgress(region);
+      progress.trade = Math.min(3, Number(progress.trade || 0) + 1);
+      saveRegionalProgress(region, progress);
     };
 
     const EVENT_CAMPAIGNS = [
@@ -1165,6 +1225,180 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
     window.renderEventCampaigns = renderEventCampaigns;
 
+    function getRegionInventoryCounts(region) {
+      let uniqueRegular = 0;
+      let uniqueShiny = 0;
+      let totalRegular = 0;
+      let totalShiny = 0;
+      Object.entries(inventory).forEach(([id, count]) => {
+        const numericId = Number(id);
+        if (Number.isFinite(numericId) && numericId >= region.min && numericId <= region.max && Number(count) > 0) {
+          uniqueRegular += 1;
+          totalRegular += Number(count);
+        }
+      });
+      Object.entries(shinyInventory).forEach(([id, count]) => {
+        const numericId = Number(id);
+        if (Number.isFinite(numericId) && numericId >= region.min && numericId <= region.max && Number(count) > 0) {
+          uniqueShiny += 1;
+          totalShiny += Number(count);
+        }
+      });
+      return {
+        unique: uniqueRegular + uniqueShiny,
+        total: totalRegular + totalShiny,
+        regularUnique: uniqueRegular,
+        shinyUnique: uniqueShiny
+      };
+    }
+
+    function getRegionalProgress(region) {
+      return regionalEventProgress[region.key] || { hidden: false, trade: 0, shiny: 0, code: false, giveaway: false };
+    }
+
+    function renderRegionMap() {
+      const host = $('regionMap');
+      if (!host) return;
+      host.replaceChildren();
+      REGION_EVENTS.forEach((region, index) => {
+        const unlocked = regionalUnlocks.includes(region.key);
+        const counts = getRegionInventoryCounts(region);
+        const completed = counts.unique >= 10;
+        const node = document.createElement('div');
+        node.className = 'region-map-node' + (unlocked ? ' unlocked' : '') + (completed ? ' completed' : '');
+        const title = document.createElement('strong');
+        title.textContent = `${unlocked ? '📍' : '🔒'} ${region.name}`;
+        const detail = document.createElement('div');
+        detail.className = 'region-count';
+        detail.textContent = unlocked
+          ? `${counts.unique}/10 unika Pokémon`
+          : `Låst – få 10 unika i ${REGION_EVENTS[index - 1]?.name || 'föregående region'}`;
+
+        node.append(title, detail);
+        if (unlocked && index < REGION_EVENTS.length - 1 && completed && !regionalUnlocks.includes(REGION_EVENTS[index + 1].key)) {
+          const unlock = document.createElement('button');
+          unlock.type = 'button';
+          unlock.className = 'btn blue';
+          unlock.style.marginTop = '8px';
+          unlock.textContent = `Upplås ${REGION_EVENTS[index + 1].name}`;
+          unlock.addEventListener('click', () => {
+            regionalUnlocks.push(REGION_EVENTS[index + 1].key);
+            regionalUnlocks = [...new Set(regionalUnlocks)];
+            pushEvent(`${REGION_EVENTS[index + 1].name}-regionen låstes upp!`, 'good');
+            showBanner(`🗺️ ${REGION_EVENTS[index + 1].name} upplåst!`);
+            saveProgress();
+            renderRegionMap();
+            renderRegionalEvents();
+          });
+          node.appendChild(unlock);
+        }
+        host.appendChild(node);
+      });
+    }
+
+    function saveRegionalProgress(region, progress) {
+      regionalEventProgress[region.key] = progress;
+      saveProgress();
+      renderRegionalEvents();
+    }
+
+    function renderRegionalEvents() {
+      const host = $('regionalEventGrid');
+      if (!host) return;
+      renderRegionMap();
+      host.replaceChildren();
+      REGION_EVENTS.forEach((region) => {
+        const config = EVENT_CONFIG[region.key];
+        const progress = getRegionalProgress(region);
+        const counts = getRegionInventoryCounts(region);
+        const unlocked = regionalUnlocks.includes(region.key);
+        if (counts.unique >= 10) progress.hidden = true;
+        const card = document.createElement('article');
+        card.className = 'region-event-card';
+        const heading = document.createElement('h3');
+        heading.textContent = `${region.name} Region-event`;
+        const status = document.createElement('span');
+        status.className = `campaign-status${config.active ? ' active' : ''}`;
+        status.textContent = config.active ? 'Pågår globalt' : 'Pausat';
+        const count = document.createElement('div');
+        count.className = 'region-count';
+        count.textContent = `Fångster: ${counts.unique} unika / ${counts.total} totalt (${counts.shinyUnique} unika shiny)`;
+        if (!unlocked) {
+          card.append(heading, status, count);
+          const locked = document.createElement('div');
+          locked.className = 'region-mission';
+          locked.textContent = '🔒 Regionen är låst. Lås upp den via regionkartans föregående steg.';
+          card.appendChild(locked);
+          host.appendChild(card);
+          return;
+        }
+
+        const missions = document.createElement('div');
+        missions.className = 'region-missions';
+        const missionData = [
+          ['Hemmelig fångst', progress.hidden, `Samla 10 unika Pokémon i ${region.name}`],
+          ['Trade-vecka', Number(progress.trade || 0) >= 3, `Genomför 3 vanliga eller online-trades (${Number(progress.trade || 0)}/3)`],
+          ['Shiny-race', Number(progress.shiny || 0) >= 3, `Fånga 3 shiny-Pokémon i regionen (${Number(progress.shiny || 0)}/3)`],
+          ['Hemlig kod', progress.code, `Hitta koden: ${region.code}`]
+        ];
+        missionData.forEach(([title, done, detail]) => {
+          const row = document.createElement('div');
+          row.className = 'region-mission' + (done ? ' done' : '');
+          row.innerHTML = `<strong>${done ? '✓ ' : ''}${title}</strong><div>${detail}</div>`;
+          missions.appendChild(row);
+        });
+
+        const codeRow = document.createElement('div');
+        codeRow.className = 'account-row';
+        codeRow.style.justifyContent = 'flex-start';
+        const codeInput = document.createElement('input');
+        codeInput.type = 'text';
+        codeInput.maxLength = 30;
+        codeInput.placeholder = 'Hemlig kod';
+        codeInput.setAttribute('aria-label', `Hemlig kod för ${region.name}`);
+        const codeButton = document.createElement('button');
+        codeButton.type = 'button';
+        codeButton.className = 'btn secondary';
+        codeButton.textContent = 'Kontrollera kod';
+        codeButton.disabled = !!progress.code;
+        codeButton.addEventListener('click', () => {
+          if (codeInput.value.trim().toUpperCase() !== region.code) {
+            pushEvent(`Fel kod för ${region.name}-eventet.`, 'bad');
+            return;
+          }
+          progress.code = true;
+          pushEvent(`${region.name}-kod låst upp!`, 'good');
+          saveRegionalProgress(region, progress);
+        });
+        codeRow.append(codeInput, codeButton);
+
+        const giveaway = document.createElement('div');
+        giveaway.className = 'region-mission';
+        const ready = progress.hidden && Number(progress.trade || 0) >= 3 && Number(progress.shiny || 0) >= 3 && progress.code;
+        const giveawayButton = document.createElement('button');
+        giveawayButton.type = 'button';
+        giveawayButton.className = 'btn gold';
+        giveawayButton.textContent = progress.giveaway ? 'Megagiva hämtad' : 'Hämta megagiva';
+        giveawayButton.disabled = !ready || progress.giveaway;
+        giveawayButton.addEventListener('click', () => {
+          if (progress.giveaway) return;
+          progress.giveaway = true;
+          inventory[config.rewards[0].id] = (inventory[config.rewards[0].id] || 0) + 1;
+          coins += 5000;
+          money += 5000;
+          pushEvent(`${region.name}-event klart: ${config.rewards[0].name} och 5 000 💰!`, 'good');
+          saveRegionalProgress(region, progress);
+          renderInventory();
+          updateStats();
+        });
+        giveaway.append(giveawayButton);
+
+        card.append(heading, status, count, missions, codeRow, giveaway);
+        host.appendChild(card);
+      });
+    }
+    window.renderRegionalEvents = renderRegionalEvents;
+
     let mons = [];
     let currentUser = null;
     let currentPassword = null;
@@ -1185,6 +1419,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let holidayMilestones = {};
     let holidayClaimedYear = null;
     let newYearClaimedYear = null;
+    let regionalEventProgress = {};
+    let regionalEventClaims = {};
+    let regionalUnlocks = ['kanto'];
     let currentPokemon = null;
     let answer = null;
     let activeBoard = 'money';
@@ -1396,6 +1633,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         holidayMilestones,
         holidayClaimedYear,
         newYearClaimedYear,
+        regionalEventProgress,
+        regionalEventClaims,
+        regionalUnlocks,
         currentRole,
         wins: 0,
         losses: 0
@@ -1412,6 +1652,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderChristmasQuests();
       renderEventCampaigns($('eventCampaignCards'));
       renderEventCampaigns($('adminCampaignCards'), true);
+      renderRegionalEvents();
       saveProgress();
     };
 
@@ -1454,6 +1695,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         holidayMilestones = state.holidayMilestones || {};
         holidayClaimedYear = state.holidayClaimedYear || null;
         newYearClaimedYear = state.newYearClaimedYear || null;
+        regionalEventProgress = state.regionalEventProgress || {};
+        regionalEventClaims = state.regionalEventClaims || {};
+        regionalUnlocks = Array.isArray(state.regionalUnlocks) && state.regionalUnlocks.length ? state.regionalUnlocks : ['kanto'];
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
           $('loggedIn').classList.remove('hidden');
@@ -1584,6 +1828,14 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
         if (currentPokemon.shiny) {
           shinyInventory[realPokemonId] = (shinyInventory[realPokemonId] || 0) + 1;
+          const shinyRegion = REGION_EVENTS.find((region) =>
+            Number(realPokemonId) >= region.min && Number(realPokemonId) <= region.max
+          );
+          if (shinyRegion) {
+            const progress = getRegionalProgress(shinyRegion);
+            progress.shiny = Math.min(3, Number(progress.shiny || 0) + 1);
+            regionalEventProgress[shinyRegion.key] = progress;
+          }
         } else {
           inventory[realPokemonId] = (inventory[realPokemonId] || 0) + 1;
         }
@@ -1841,6 +2093,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       holidayMilestones = {};
       holidayClaimedYear = null;
       newYearClaimedYear = null;
+      regionalEventProgress = {};
+      regionalEventClaims = {};
+      regionalUnlocks = ['kanto'];
       $('loggedIn').classList.add('hidden');
       $('loggedOut').classList.remove('hidden');
       $('adminPanel').classList.remove('visible');
@@ -1855,6 +2110,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!currentUser) return alert('Logga in först.');
       if (!confirm('Vill du verkligen återställa hela ditt spel?')) return;
       score = 0; level = 1; streak = 0; caught = 0; qCount = 0; coins = 0; money = 0; inventory = {}; shinyInventory = {}; playSeconds = 0;
+      regionalEventProgress = {};
+      regionalEventClaims = {};
+      regionalUnlocks = ['kanto'];
       saveProgress();
       updateStats();
       renderInventory();
@@ -1937,6 +2195,14 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!obj[id] || obj[id] <= 0) return alert('Pokémonen finns inte i lagret längre.');
       obj[id] = Number(obj[id]) - 1;
       if (obj[id] <= 0) delete obj[id];
+      REGION_EVENTS.forEach((region) => {
+        const numericId = Number(id);
+        if (numericId >= region.min && numericId <= region.max) {
+          const progress = getRegionalProgress(region);
+          progress.trade = Math.min(3, Number(progress.trade || 0) + 1);
+          saveRegionalProgress(region, progress);
+        }
+      });
       const tradePool = mons.filter((pokemon) =>
         !pokemon.event && !pokemon.calendarOnly && String(pokemon.id) !== id
       );
@@ -2506,6 +2772,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     loadAllMons();
     loadProgress();
     renderEventCampaigns($('eventCampaignCards'));
+    renderRegionalEvents();
     renderTradeOptions();
     renderLeaderBoard();
     makeQuestion();

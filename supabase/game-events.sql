@@ -51,6 +51,15 @@ values
   ('bob', 'Bob Event', false, 0.5),
   ('glitchfall', 'Simpsons: Pibby-katastrofen', false, 2),
   ('rhythmrush', 'Family Guy: Quahogs undergång', false, 2),
+  ('kanto', 'Kanto Region-event', false, 1.5),
+  ('johto', 'Johto Region-event', false, 1.5),
+  ('hoenn', 'Hoenn Region-event', false, 1.5),
+  ('sinnoh', 'Sinnoh Region-event', false, 1.5),
+  ('unova', 'Unova Region-event', false, 1.5),
+  ('kalos', 'Kalos Region-event', false, 1.5),
+  ('alola', 'Alola Region-event', false, 1.5),
+  ('galar', 'Galar Region-event', false, 1.5),
+  ('paldea', 'Paldea Region-event', false, 1.5),
   ('vida', 'Vida Event', false, 2)
 on conflict (event_key) do update set
   label = excluded.label,

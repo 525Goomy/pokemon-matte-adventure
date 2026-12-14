@@ -572,6 +572,13 @@
         if (status) status.textContent = `Bytesförslaget skickades inte: ${error.message}`;
         return;
       }
+      const tradeRegion = window.REGION_EVENTS?.find((region) => {
+        const numericId = Number(selected[0]);
+        return numericId >= region.min && numericId <= region.max;
+      });
+      if (tradeRegion && typeof window.bumpRegionalTradeProgress === 'function') {
+        window.bumpRegionalTradeProgress(tradeRegion.key);
+      }
       try {
         await refreshPokemonInventory();
       } catch (refreshError) {

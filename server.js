@@ -49,6 +49,7 @@ app.get('*', (_req, res) => {
         qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed',
         inventory: {}, shinyInventory: {}, adventClaims: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
+        regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'],
         currentRole: role || 'player', wins: 0, losses: 0
       });
       const originalSaveProgress = saveProgress;
@@ -90,6 +91,7 @@ app.get('*', (_req, res) => {
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
+        regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto'];
         if (typeof loadProgress === 'function') loadProgress();
         originalLoginUser(name, pass, role);
         if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
@@ -110,6 +112,7 @@ app.get('*', (_req, res) => {
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
+        regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto'];
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
         renderInventory();
         renderDex();
