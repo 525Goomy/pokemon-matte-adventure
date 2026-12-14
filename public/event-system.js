@@ -38,7 +38,122 @@
     { key: 'all-generations', label: 'All Generations Event', description: 'Pokémon från många generationer möts i samma event.', category: 'Special', pokemon_ids: [1, 152, 252, 387, 494, 650, 722, 810, 906] },
     { key: 'chaos-event', label: 'Chaos Event', description: 'Eventpoolen och utmaningarna ändras när eventet körs om.', category: 'Special', pokemon_ids: [25, 54, 132, 201, 570] }
   ];
-  window.GAME_EVENT_CATALOG_KEYS = new Set(EVENT_CATALOG.map((event) => event.key));
+  const EXTRA_EVENT_CATALOG = [
+    ['Pokémon Mutation Lab', 'Experiment och mysterium', [132, 201, 351, 386, 772]],
+    ['Professor\'s Secret Formula', 'Experiment och mysterium', [25, 54, 63, 96, 132]],
+    ['The Missing Pokémon Files', 'Experiment och mysterium', [201, 202, 374, 772, 773]],
+    ['Clone Laboratory', 'Experiment och mysterium', [132, 137, 151, 773, 1025]],
+    ['The Forgotten Laboratory', 'Experiment och mysterium', [81, 82, 137, 474, 849]],
+    ['DNA Discovery', 'Experiment och mysterium', [133, 134, 135, 136, 196, 197]],
+    ['Pokémon X-Ray Event', 'Experiment och mysterium', [95, 366, 374, 375, 376]],
+    ['The Unknown Signal', 'Experiment och mysterium', [100, 101, 337, 338, 800]],
+    ['Secret Specimen Collection', 'Experiment och mysterium', [147, 148, 149, 249, 250]],
+    ['Professor\'s Experiment Gone Wrong', 'Experiment och mysterium', [132, 201, 386, 772, 773]],
+    ['Pokémon Carnival', 'Festival', [25, 39, 52, 133, 175]],
+    ['Pokémon Circus', 'Festival', [122, 209, 308, 676, 855]],
+    ['Talent Show Festival', 'Festival', [63, 122, 179, 300, 669]],
+    ['Pokémon Fashion Week', 'Festival', [300, 301, 676, 682, 683]],
+    ['Pokémon Cooking Contest', 'Festival', [4, 7, 104, 440, 511]],
+    ['Pokémon Music Festival', 'Festival', [39, 40, 176, 700, 743]],
+    ['Pokémon Art Exhibition', 'Festival', [150, 151, 385, 483, 484]],
+    ['Pokémon Toy Festival', 'Festival', [137, 185, 371, 372, 778]],
+    ['Pokémon Parade', 'Festival', [25, 133, 143, 448, 700]],
+    ['Grand Pokémon Auction', 'Festival', [37, 38, 52, 53, 131]],
+    ['Lost Island Expedition', 'Äventyr', [116, 117, 118, 119, 131]],
+    ['The Underground Kingdom', 'Äventyr', [95, 207, 208, 438, 476]],
+    ['Crystal Cavern Festival', 'Äventyr', [74, 75, 76, 303, 703]],
+    ['The Abandoned Railway', 'Äventyr', [81, 82, 436, 437, 529]],
+    ['Sky Castle Expedition', 'Äventyr', [16, 17, 18, 373, 714]],
+    ['The Hidden Garden', 'Äventyr', [1, 2, 3, 102, 103]],
+    ['Jungle Research Event', 'Äventyr', [114, 331, 357, 511, 735]],
+    ['The Frozen Ship', 'Äventyr', [221, 225, 361, 613, 614]],
+    ['Treasure Map Event', 'Äventyr', [52, 53, 427, 428, 777]],
+    ['The Haunted Hotel Mystery', 'Äventyr', [92, 93, 94, 200, 769]],
+    ['Robot Pokémon Takeover', 'Teknik', [81, 82, 137, 474, 599]],
+    ['Mecha Festival', 'Teknik', [374, 375, 376, 808, 809]],
+    ['Cyber Trainer Event', 'Teknik', [68, 94, 150, 448, 800]],
+    ['Pokémon Factory', 'Teknik', [81, 82, 100, 101, 599]],
+    ['Electric Grid Challenge', 'Teknik', [25, 26, 125, 135, 179]],
+    ['Hologram Pokémon Event', 'Teknik', [137, 474, 772, 773, 800]],
+    ['AI Pokémon Tournament', 'Teknik', [150, 448, 637, 773, 888]],
+    ['The Broken Pokédex', 'Teknik', [137, 399, 474, 772, 773]],
+    ['Rocket Engineering Festival', 'Teknik', [81, 82, 299, 436, 437]],
+    ['Virtual Reality Event', 'Teknik', [132, 137, 201, 474, 773]],
+    ['Pokémon Memory Masters', 'Minispel', [201, 359, 385, 708, 710]],
+    ['Hidden Object Challenge', 'Minispel', [10, 11, 12, 167, 168]],
+    ['Pokémon Jigsaw Festival', 'Minispel', [132, 201, 333, 352, 778]],
+    ['The Great Maze', 'Minispel', [52, 53, 87, 88, 353]],
+    ['Pokémon Color Match', 'Minispel', [120, 121, 302, 370, 717]],
+    ['Number Combination Event', 'Minispel', [63, 65, 96, 102, 151]],
+    ['Pokémon Spot the Difference', 'Minispel', [132, 201, 352, 778, 1017]],
+    ['The Ultimate Sorting Game', 'Minispel', [27, 28, 50, 51, 52]],
+    ['Pokémon Trivia Show', 'Minispel', [63, 65, 96, 122, 151]],
+    ['The Perfect Pattern', 'Minispel', [201, 352, 774, 778, 1017]],
+    ['Enchanted Forest Festival', 'Magiskt', [1, 43, 44, 45, 275]],
+    ['The Wizarding Academy', 'Magiskt', [63, 65, 122, 196, 700]],
+    ['Potion Master Event', 'Magiskt', [92, 93, 94, 280, 281]],
+    ['The Magic Mirror', 'Magiskt', [132, 351, 352, 773, 778]],
+    ['Fairy Tale Festival', 'Magiskt', [35, 36, 39, 40, 669]],
+    ['The Lost Spellbook', 'Magiskt', [79, 80, 122, 605, 606]],
+    ['Enchanted Castle', 'Magiskt', [94, 282, 354, 563, 681]],
+    ['Magic Showdown', 'Magiskt', [63, 65, 79, 80, 700]],
+    ['The Golden Wand', 'Magiskt', [25, 26, 135, 181, 385]],
+    ['Dream World Carnival', 'Magiskt', [79, 80, 132, 200, 282]],
+    ['Pokémon City Builder', 'Byggande', [95, 111, 112, 208, 476]],
+    ['Build a Pokémon Center', 'Byggande', [52, 53, 113, 202, 531]],
+    ['Pokémon Theme Park', 'Byggande', [25, 133, 143, 300, 676]],
+    ['The Great Bridge Project', 'Byggande', [95, 112, 208, 410, 618]],
+    ['Pokémon Aquarium Builder', 'Byggande', [7, 8, 9, 130, 131]],
+    ['Pokémon Museum Builder', 'Byggande', [138, 139, 142, 345, 347]],
+    ['Habitat Restoration', 'Byggande', [1, 43, 69, 101, 276]],
+    ['The Great Decoration Contest', 'Byggande', [35, 39, 133, 300, 676]],
+    ['Pokémon Village Festival', 'Byggande', [133, 172, 173, 174, 175]],
+    ['Community Monument', 'Byggande', [95, 374, 375, 376, 483]],
+    ['The 100 Trainer Challenge', 'Utmaning', [68, 106, 107, 448, 499]],
+    ['Mirror Match Event', 'Utmaning', [25, 133, 150, 448, 800]],
+    ['The Impossible Quiz', 'Utmaning', [65, 96, 151, 249, 250]],
+    ['No Item Challenge', 'Utmaning', [68, 94, 150, 448, 800]],
+    ['One Pokémon Cup', 'Utmaning', [25, 133, 143, 150, 448]],
+    ['The Endless Arena', 'Utmaning', [68, 94, 150, 448, 800]],
+    ['The Randomizer Cup', 'Utmaning', [132, 201, 351, 386, 773]],
+    ['The Elemental Trials', 'Utmaning', [6, 9, 181, 260, 382]],
+    ['The Grand Puzzle Boss', 'Utmaning', [65, 96, 201, 376, 800]],
+    ['The Champion\'s Challenge', 'Utmaning', [149, 150, 248, 450, 721]],
+    ['Pokémon Postcard Festival', 'Samlarevent', [25, 133, 175, 183, 700]],
+    ['The Great Stamp Collection', 'Samlarevent', [83, 84, 85, 398, 628]],
+    ['Pokémon Photography Contest', 'Samlarevent', [25, 39, 133, 700, 743]],
+    ['The Collector\'s Museum', 'Samlarevent', [138, 142, 345, 408, 696]],
+    ['Pokémon Trading Card Event', 'Samlarevent', [25, 133, 150, 384, 493]],
+    ['The Golden Ticket Hunt', 'Samlarevent', [25, 52, 83, 385, 649]],
+    ['Pokémon Restaurant Week', 'Samlarevent', [113, 441, 511, 573, 829]],
+    ['The Great Delivery Event', 'Samlarevent', [83, 84, 85, 427, 428]],
+    ['Pokémon Fashion Designer', 'Samlarevent', [300, 301, 676, 683, 832]],
+    ['The Lost Post Office', 'Samlarevent', [83, 85, 201, 427, 428]],
+    ['Pokémon Multiverse Expo', 'Megaevent', [25, 133, 150, 151, 493]],
+    ['The Grand Collection Festival', 'Megaevent', [133, 135, 196, 197, 470, 471]],
+    ['Pokémon World Records', 'Megaevent', [143, 149, 150, 249, 250]],
+    ['The Ultimate Treasure Hunt', 'Megaevent', [52, 53, 83, 385, 777]],
+    ['Pokémon Creator Festival', 'Megaevent', [25, 133, 151, 385, 493]],
+    ['The Great Pokémon Exchange', 'Megaevent', [132, 133, 201, 700, 773]],
+    ['The 24-Hour Challenge', 'Megaevent', [25, 133, 150, 249, 250]],
+    ['Pokémon Hall of Fame', 'Megaevent', [150, 249, 250, 384, 483]],
+    ['The Golden Celebration', 'Megaevent', [25, 52, 83, 385, 493]],
+    ['The Ultimate Collector\'s Event', 'Megaevent', [25, 133, 150, 151, 249, 250, 384, 385, 483, 493]]
+  ].map(([label, category, pokemonIds]) => {
+    const key = label
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return {
+      key,
+      label,
+      description: `${label}: kompletta uppdrag, samlingar och Pokémon-belöningar.`,
+      category,
+      pokemon_ids: pokemonIds
+    };
+  });
+  const ALL_EVENT_CATALOG = [...EVENT_CATALOG, ...EXTRA_EVENT_CATALOG];
+  window.GAME_EVENT_CATALOG_KEYS = new Set(ALL_EVENT_CATALOG.map((event) => event.key));
 
   const ACTIONS = new Set(['question', 'correct', 'catch', 'shiny', 'battle']);
   const grid = document.getElementById('gameEventGrid');
@@ -63,7 +178,7 @@
   }
 
   function defaultEventData(key, label, supplied = {}) {
-    const seed = EVENT_CATALOG.find((event) => event.key === key);
+    const seed = ALL_EVENT_CATALOG.find((event) => event.key === key);
     const config = window.EVENT_CONFIG?.[key];
     const pool = Array.isArray(supplied.pokemon_ids) && supplied.pokemon_ids.length
       ? supplied.pokemon_ids.map(Number)
@@ -421,6 +536,18 @@
         const points = document.createElement('strong');
         points.textContent = `Dina ${config.eventData.currency_name || 'Eventpoäng'}: ${progress.points || 0}`;
         card.appendChild(points);
+        const level = Math.min(50, 1 + Math.floor(Number(progress.points || 0) / 25));
+        const levelText = document.createElement('p');
+        levelText.textContent = `Eventnivå ${level}/50 · Nästa nivå vid ${Math.min(1250, level * 25)} poäng`;
+        card.appendChild(levelText);
+        const collection = document.createElement('p');
+        collection.textContent = `Samling: ${(config.eventData.pokemon_ids || []).map((id) => window.getPokemonName ? window.getPokemonName(id) : `#${id}`).join(', ')}`;
+        card.appendChild(collection);
+        if (level >= 10) {
+          const secret = document.createElement('p');
+          secret.textContent = `Hemlig belöning: nivå ${level >= 25 ? '25' : '10'}-överraskningen är upplåst`;
+          card.appendChild(secret);
+        }
         if (row.event_key === 'daily-login') {
           const dailyStatus = document.createElement('p');
           dailyStatus.textContent = dailyLoginByEvent.get(row.event_key)?.claimed
@@ -441,6 +568,43 @@
       }
       grid.appendChild(card);
     });
+    const archive = document.createElement('section');
+    archive.className = 'admin-box';
+    const archiveTitle = document.createElement('h3');
+    archiveTitle.textContent = 'Eventförråd och samlingar';
+    archive.appendChild(archiveTitle);
+    const inactiveRows = eventRows.filter((row) => !isEventActive(row));
+    const archiveText = document.createElement('p');
+    archiveText.textContent = inactiveRows.length
+      ? `Tidigare och kommande event: ${inactiveRows.map((row) => window.EVENT_CONFIG[row.event_key]?.label || row.label).join(', ')}`
+      : 'Alla event i katalogen finns i eventförrådet.';
+    archive.appendChild(archiveText);
+    grid.appendChild(archive);
+    const voting = document.createElement('section');
+    voting.className = 'admin-box';
+    const votingTitle = document.createElement('h3');
+    votingTitle.textContent = 'Rösta på nästa event';
+    voting.appendChild(votingTitle);
+    const voteChoices = eventRows.filter((row) => !isEventActive(row)).slice(0, 5);
+    if (!voteChoices.length) {
+      const noVotes = document.createElement('p');
+      noVotes.textContent = 'Inga kommande event att rösta på ännu.';
+      voting.appendChild(noVotes);
+    } else {
+      voteChoices.forEach((row) => {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.className = 'btn gold';
+        choice.textContent = `Rösta: ${row.label}`;
+        choice.addEventListener('click', () => {
+          const voteKey = `pokemon-event-vote:${window.supabaseGameUserId || 'guest'}`;
+          localStorage.setItem(voteKey, row.event_key);
+          choice.textContent = `Din röst: ${row.label}`;
+        });
+        voting.appendChild(choice);
+      });
+    }
+    grid.appendChild(voting);
     if (statusHost && !statusHost.textContent.startsWith('Eventdata kunde inte') && !statusHost.textContent.startsWith('Köpet') && !statusHost.textContent.startsWith('Uppdrags')) {
       statusHost.textContent = eventRows.length ? `${eventRows.length} event i katalogen${activeEventsCount() ? ` · ${activeEventsCount()} aktiva` : ''}.` : 'Eventkatalogen väntar på Supabase.';
     }
