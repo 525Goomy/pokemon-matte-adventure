@@ -203,6 +203,39 @@
     return ['admin', 'owner'].includes(role);
   }
 
+  async function setEventActive(row, active) {
+    const database = client();
+    if (!isAdmin() || !database) {
+      if (statusHost) statusHost.textContent = 'Logga in med ett admin-/owner-konto för att starta event.';
+      return;
+    }
+    const config = window.EVENT_CONFIG[row.event_key];
+    const payload = {
+      event_key: row.event_key,
+      label: row.label,
+      active,
+      rate: Number(row.rate) || 2,
+      starts_at: null,
+      ends_at: null,
+      event_data: config?.eventData || row.event_data || {},
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await database.from('game_events').upsert(payload, { onConflict: 'event_key' });
+    if (error) {
+      console.error('Eventet kunde inte startas:', error);
+      if (statusHost) statusHost.textContent = `Eventet kunde inte ${active ? 'startas' : 'stoppas'}: ${error.message}`;
+      return;
+    }
+    Object.assign(row, payload, { _synthetic: false });
+    if (config) {
+      config.active = active;
+      config.startsAt = null;
+      config.endsAt = null;
+    }
+    if (statusHost) statusHost.textContent = `${row.label} ${active ? 'startat' : 'stoppat'}.`;
+    await fetchEvents();
+  }
+
   function defaultEventData(key, label, supplied = {}) {
     const seed = [...ALL_EVENT_CATALOG, ...LEGACY_EVENT_SEEDS].find((event) => event.key === key);
     const config = window.EVENT_CONFIG?.[key];
@@ -560,6 +593,17 @@
         : (config.rewards || []).slice(0, 5).map((reward) => reward.name);
       pool.textContent = `Event-Pokémon: ${poolNames.join(', ') || 'Inga belöningar konfigurerade'}`;
       card.append(title, state, description, pool);
+      if (isAdmin()) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = `btn ${active ? 'red' : 'blue'}`;
+        toggle.textContent = active ? 'Stoppa event' : 'Starta event';
+        toggle.addEventListener('click', () => {
+          toggle.disabled = true;
+          void setEventActive(row, !active).finally(() => { toggle.disabled = false; });
+        });
+        card.appendChild(toggle);
+      }
       if (active) {
         const progress = currentProgress(row.event_key);
         const points = document.createElement('strong');
