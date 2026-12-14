@@ -91,6 +91,20 @@
       font-size: 24px;
       font-weight: 900;
     }
+    .difficulty-badge {
+      display: inline-block;
+      margin: 6px auto 0;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #eef3f8;
+      color: #526173;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .difficulty-badge.easy { background: #e5f8ef; color: #16794f; }
+    .difficulty-badge.medium { background: #fff4d6; color: #946700; }
+    .difficulty-badge.hard { background: #ffe7e7; color: #b52e2e; }
+    .difficulty-badge.impossible { background: #eadfff; color: #5d3bc2; }
     .rarity {
       text-align: center;
       font-size: 15px;
@@ -702,6 +716,23 @@
           <button class="btn secondary" id="logout">Logga ut</button>
         </div>
       </div>
+      <div class="account-row" style="margin-top:10px;">
+        <label for="gradeLevel"><strong>Klass / nivå:</strong></label>
+        <select id="gradeLevel" aria-label="Klass eller vuxennivå">
+          <option value="F">F</option>
+          <option value="1">Årskurs 1</option>
+          <option value="2">Årskurs 2</option>
+          <option value="3">Årskurs 3</option>
+          <option value="4">Årskurs 4</option>
+          <option value="5">Årskurs 5</option>
+          <option value="6">Årskurs 6</option>
+          <option value="7">Årskurs 7</option>
+          <option value="8">Årskurs 8</option>
+          <option value="9">Årskurs 9</option>
+          <option value="vuxen">Vuxen</option>
+        </select>
+        <span id="difficultySummary" class="difficulty-badge easy">Lätt – F till 3</span>
+      </div>
       <div class="center" style="margin-top: 12px; text-align:center;">
         <button class="btn red" id="adminToggle" type="button">🛠 ÖPPNA ADMINPANEL</button>
       </div>
@@ -711,6 +742,7 @@
       <img id="pokemonImg" class="pokemonImg" alt="Pokémon" />
       <div class="name" id="name">Pikachu</div>
       <div class="rarity" id="rarity">Vanlig</div>
+      <div style="text-align:center;"><span id="difficultyBadge" class="difficulty-badge easy">Lätt – F till 3</span></div>
       <div class="question" id="question">2 + 3 = ?</div>
       <div class="answers" id="answers"></div>
       <div class="msg" id="msg"></div>
@@ -1422,6 +1454,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let regionalEventProgress = {};
     let regionalEventClaims = {};
     let regionalUnlocks = ['kanto'];
+    let gradeLevel = 'F';
     let currentPokemon = null;
     let answer = null;
     let activeBoard = 'money';
@@ -1636,6 +1669,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventProgress,
         regionalEventClaims,
         regionalUnlocks,
+        gradeLevel,
         currentRole,
         wins: 0,
         losses: 0
@@ -1698,6 +1732,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventProgress = state.regionalEventProgress || {};
         regionalEventClaims = state.regionalEventClaims || {};
         regionalUnlocks = Array.isArray(state.regionalUnlocks) && state.regionalUnlocks.length ? state.regionalUnlocks : ['kanto'];
+        gradeLevel = String(state.gradeLevel || 'F');
+        updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
           $('loggedIn').classList.remove('hidden');
@@ -1720,27 +1756,56 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('currentRole').textContent = currentRole === 'owner' ? 'Owner' : currentRole === 'admin' ? 'Admin' : 'Spelare';
     }
 
+    function getDifficultyProfile() {
+      if (gradeLevel === 'vuxen') {
+        return { key: 'impossible', label: 'Omöjlig – vuxen', additionMax: 10000, subtractMin: 100, subtractMax: 10000, multiplyMin: 25, multiplyMax: 99, divideMin: 25, divideMax: 99, quotientMax: 99 };
+      }
+      const gradeNumber = Number(gradeLevel);
+      if (gradeNumber >= 7) {
+        return { key: 'hard', label: 'Svårt – årskurs 7–9', additionMax: 1000, subtractMin: 100, subtractMax: 3000, multiplyMin: 12, multiplyMax: 25, divideMin: 12, divideMax: 30, quotientMax: 30 };
+      }
+      if (gradeNumber >= 4) {
+        return { key: 'medium', label: 'Medium – årskurs 4–6', additionMax: 100, subtractMin: 20, subtractMax: 200, multiplyMin: 2, multiplyMax: 12, divideMin: 2, divideMax: 12, quotientMax: 12 };
+      }
+      return { key: 'easy', label: 'Lätt – F till årskurs 3', additionMax: 20, subtractMin: 8, subtractMax: 40, multiplyMin: 2, multiplyMax: 5, divideMin: 2, divideMax: 5, quotientMax: 12 };
+    }
+
+    function updateGradeDifficulty() {
+      const profile = getDifficultyProfile();
+      const select = $('gradeLevel');
+      if (select) select.value = gradeLevel;
+      ['difficultySummary', 'difficultyBadge'].forEach((id) => {
+        const badge = $(id);
+        if (!badge) return;
+        badge.textContent = profile.label;
+        badge.className = `difficulty-badge ${profile.key}`;
+      });
+    }
+
+    window.updateGradeDifficulty = updateGradeDifficulty;
+
     function makeQuestion() {
       let qText, choices, correct;
       const ops = mode === 'mixed' ? ['+', '-', '×', '÷'] : [mode];
       const op = ops[rand(0, ops.length - 1)];
+      const profile = getDifficultyProfile();
       let a, b, res;
 
       if (op === '+') {
-        a = rand(1, 20);
-        b = rand(1, 20);
+        a = rand(1, profile.additionMax);
+        b = rand(1, profile.additionMax);
         res = a + b;
       } else if (op === '-') {
-        a = rand(8, 40);
+        a = rand(profile.subtractMin + 1, profile.subtractMax);
         b = rand(1, a - 1);
         res = a - b;
       } else if (op === '×') {
-        a = rand(2, 9);
-        b = rand(2, 9);
+        a = rand(profile.multiplyMin, profile.multiplyMax);
+        b = rand(profile.multiplyMin, profile.multiplyMax);
         res = a * b;
       } else {
-        b = rand(2, 9);
-        res = rand(2, 12);
+        b = rand(profile.divideMin, profile.divideMax);
+        res = rand(2, profile.quotientMax);
         a = b * res;
       }
 
@@ -2065,6 +2130,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('currentUser').textContent = name;
       $('password').value = '';
       updateRoleUI();
+      updateGradeDifficulty();
       updateStats();
       renderLeaderBoard();
       pushEvent(`${name} loggade in och gick med i världstoppen.`, 'info');
@@ -2078,6 +2144,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const name = $('username').value.trim();
       const pass = $('password').value.trim();
       if (!name || !pass || pass.length < 4) return alert('Ange namn och lösenord (minst 4 tecken).');
+      gradeLevel = $('gradeLevel')?.value || 'F';
       const save = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (save && save.username === name) return alert('Det användarnamnet finns redan.');
       loginUser(name, pass, 'player');
@@ -2096,6 +2163,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
+      gradeLevel = 'F';
+      updateGradeDifficulty();
       $('loggedIn').classList.add('hidden');
       $('loggedOut').classList.remove('hidden');
       $('adminPanel').classList.remove('visible');
@@ -2113,6 +2182,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
+      gradeLevel = 'F';
+      updateGradeDifficulty();
       saveProgress();
       updateStats();
       renderInventory();
@@ -2664,6 +2735,13 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         input.type = isPassword ? 'text' : 'password';
         $('togglePassword').textContent = isPassword ? '👁 Dölj' : '👁 Visa';
       });
+      $('gradeLevel').addEventListener('change', () => {
+        gradeLevel = $('gradeLevel').value;
+        updateGradeDifficulty();
+        saveProgress();
+        pushEvent(`Svårighetsnivå ändrad till ${getDifficultyProfile().label}.`, 'info');
+        makeQuestion();
+      });
 
       $('createAccount').addEventListener('click', createAccount);
       $('loginAccount').addEventListener('click', async () => {
@@ -2775,6 +2853,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     renderRegionalEvents();
     renderTradeOptions();
     renderLeaderBoard();
+    updateGradeDifficulty();
     makeQuestion();
     pushEvent('Välkommen till Pokémon Matteäventyr. Sälj, handla, slåss och bygg ditt mästerliga Pokédex.', 'info');
   </script>
