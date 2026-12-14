@@ -136,15 +136,13 @@ begin
   insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
   select v_user_id, entry.key, false, entry.value::integer
   from jsonb_each_text(coalesce(p_regular, '{}'::jsonb)) entry
-  where length(entry.key) between 1 and 80
-    and entry.value ~ '^[0-9]{1,6}$'
+  where entry.key ~ '^[a-z0-9][a-z0-9-]{0,79}$'
     and entry.value::integer > 0;
 
   insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
   select v_user_id, entry.key, true, entry.value::integer
   from jsonb_each_text(coalesce(p_shiny, '{}'::jsonb)) entry
-  where length(entry.key) between 1 and 80
-    and entry.value ~ '^[0-9]{1,6}$'
+  where entry.key ~ '^[a-z0-9][a-z0-9-]{0,79}$'
     and entry.value::integer > 0;
 
   update public.player_inventory_revisions

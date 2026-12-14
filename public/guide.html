@@ -59,7 +59,8 @@
       <div class="step"><strong>4. Events och kampanjer:</strong> eventen Simpsons: Pibby-katastrofen och Family Guy: Quahogs undergång visas som text utan bilder. Fliken <em>Events</em> låter admin/owner starta/pausa dem globalt; under <em>Kampanjer</em> kan texterna och belöningsnamnen redigeras.</div>
       <div class="step"><strong>5. Shiny boost:</strong> använd reglaget i eventinställningarna. Den globala shiny-chansen gäller alla spelare; standardvärdet är 12 %.</div>
       <div class="step"><strong>6. Regionkartan:</strong> Kanto startar upplåst. Samla alla Pokémon i en region innan du låser upp nästa via regionkartans knapp. Shiny räknas som samma Pokémon som den vanliga varianten. Aktiva region-event ger möten med Pokémon från just den regionen, och låsta regioners event ger inga möten i förväg. Varje region visar fångstprogress och uppdrag för trade, shiny-race, hemlig kod och megagiva.</div>
-      <div class="step"><strong>7. Klassnivå:</strong> välj F–3 för <b>Lätt</b>, 4–6 för <b>Medium</b>, 7–9 för <b>Svårt</b> eller <b>Vuxen</b> för <b>Omöjlig</b>. Valet sparas på kontot och styr talens storlek i mattefrågorna.</div>
+      <div class="step"><strong>7. Achievements:</strong> lås upp 110 achievements inom 11 kategorier genom att fånga, samla shiny, samla poäng, klättra nivåer, tjäna pengar och mynt, spela och svara på mattefrågor. Varje achievement ger automatiskt en egen custom-Pokémon som sparas på ditt konto.</div>
+      <div class="step"><strong>8. Klassnivå:</strong> välj F–3 för <b>Lätt</b>, 4–6 för <b>Medium</b>, 7–9 för <b>Svårt</b> eller <b>Vuxen</b> för <b>Omöjlig</b>. Valet sparas på kontot och styr talens storlek i mattefrågorna.</div>
     </div>
     <p class="note">Om Events-fliken eller shiny-reglaget saknas, hårdladda sidan efter att deployen är klar. Om den fortfarande saknas är live-versionen inte uppdaterad eller adminpanelen har ett JavaScript-/Supabase-fel.</p>
   </section>
@@ -93,6 +94,7 @@
       <li>Projektet behöver tabellerna <code>game_events</code>, <code>game_announcements</code> och <code>game_settings</code>, med RLS-policyer som tillåter läsning för spelare och ändring endast för admin/owner.</li>
       <li>SQL-filerna i projektmappen <code>supabase/</code> beskriver tabeller och policyer. Kör den relevanta SQL-filen i Supabase SQL Editor.</li>
       <li>Onlinebyten kräver att <code>supabase/christmas-trades.sql</code> körs. Den skapar ett kontobundet Pokémon-lager och RPC-funktioner som reserverar och genomför byten.</li>
+      <li>Achievement-Pokémon kräver den uppdaterade <code>supabase/christmas-trades.sql</code> för att custom-Pokémon ska sparas i Supabase. Kör SQL-filen igen efter deploy; den är säker att köra om.</li>
       <li>Surprise Trade kräver även <code>supabase/surprise-trade.sql</code>, som körs efter <code>christmas-trades.sql</code>.</li>
       <li>Redigerbara kampanjtexter kräver att <code>supabase/event-campaign-texts.sql</code> körs i SQL Editor.</li>
       <li>För att ge roller till Olle och Lucas: skapa båda kontona först och kör sedan <code>supabase/olle-lucas-roles.sql</code> i SQL Editor.</li>

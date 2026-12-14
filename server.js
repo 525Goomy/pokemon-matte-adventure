@@ -47,7 +47,7 @@ app.get('*', (_req, res) => {
       const freshState = (name, role) => ({
         username: name, password: null, score: 0, level: 1, streak: 0, caught: 0,
         qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed',
-        inventory: {}, shinyInventory: {}, adventClaims: {}, christmasQuestClaims: {},
+        inventory: {}, shinyInventory: {}, achievementClaims: {}, adventClaims: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
         regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'], gradeLevel: String(gradeLevel || 'F'),
         currentRole: role || 'player', wins: 0, losses: 0
@@ -87,7 +87,7 @@ app.get('*', (_req, res) => {
         // account's data, so stats/inventory from the previous trainer vanish.
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
-        inventory = {}; shinyInventory = {};
+        inventory = {}; shinyInventory = {}; achievementClaims = {};
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
@@ -109,7 +109,7 @@ app.get('*', (_req, res) => {
         originalLogoutUser();
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
-        inventory = {}; shinyInventory = {};
+        inventory = {}; shinyInventory = {}; achievementClaims = {};
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
