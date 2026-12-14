@@ -1258,6 +1258,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     window.renderEventCampaigns = renderEventCampaigns;
 
     function getRegionInventoryCounts(region) {
+      const uniqueIds = new Set();
       let uniqueRegular = 0;
       let uniqueShiny = 0;
       let totalRegular = 0;
@@ -1266,6 +1267,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const numericId = Number(id);
         if (Number.isFinite(numericId) && numericId >= region.min && numericId <= region.max && Number(count) > 0) {
           uniqueRegular += 1;
+          uniqueIds.add(numericId);
           totalRegular += Number(count);
         }
       });
@@ -1273,15 +1275,34 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const numericId = Number(id);
         if (Number.isFinite(numericId) && numericId >= region.min && numericId <= region.max && Number(count) > 0) {
           uniqueShiny += 1;
+          uniqueIds.add(numericId);
           totalShiny += Number(count);
         }
       });
       return {
-        unique: uniqueRegular + uniqueShiny,
+        unique: uniqueIds.size,
         total: totalRegular + totalShiny,
         regularUnique: uniqueRegular,
         shinyUnique: uniqueShiny
       };
+    }
+
+    function getRegionPokemonCount(region) {
+      return region.max - region.min + 1;
+    }
+
+    function hasCompletedRegion(region) {
+      return getRegionInventoryCounts(region).unique >= getRegionPokemonCount(region);
+    }
+
+    function normalizeRegionalUnlocks(savedUnlocks) {
+      const saved = new Set(Array.isArray(savedUnlocks) ? savedUnlocks : ['kanto']);
+      const unlocked = [REGION_EVENTS[0].key];
+      for (let index = 1; index < REGION_EVENTS.length; index += 1) {
+        if (!saved.has(REGION_EVENTS[index].key) || !hasCompletedRegion(REGION_EVENTS[index - 1])) break;
+        unlocked.push(REGION_EVENTS[index].key);
+      }
+      return unlocked;
     }
 
     function getRegionalProgress(region) {
@@ -1295,7 +1316,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       REGION_EVENTS.forEach((region, index) => {
         const unlocked = regionalUnlocks.includes(region.key);
         const counts = getRegionInventoryCounts(region);
-        const completed = counts.unique >= 10;
+        const total = getRegionPokemonCount(region);
+        const completed = counts.unique >= total;
         const node = document.createElement('div');
         node.className = 'region-map-node' + (unlocked ? ' unlocked' : '') + (completed ? ' completed' : '');
         const title = document.createElement('strong');
@@ -1303,8 +1325,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const detail = document.createElement('div');
         detail.className = 'region-count';
         detail.textContent = unlocked
-          ? `${counts.unique}/10 unika Pokémon`
-          : `Låst – få 10 unika i ${REGION_EVENTS[index - 1]?.name || 'föregående region'}`;
+          ? `${counts.unique}/${total} Pokémon samlade`
+          : `Låst – samla alla ${getRegionPokemonCount(REGION_EVENTS[index - 1])} Pokémon i ${REGION_EVENTS[index - 1]?.name || 'föregående region'}`;
 
         node.append(title, detail);
         if (unlocked && index < REGION_EVENTS.length - 1 && completed && !regionalUnlocks.includes(REGION_EVENTS[index + 1].key)) {
@@ -1314,6 +1336,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           unlock.style.marginTop = '8px';
           unlock.textContent = `Upplås ${REGION_EVENTS[index + 1].name}`;
           unlock.addEventListener('click', () => {
+            if (!regionalUnlocks.includes(region.key) || !hasCompletedRegion(region)) return;
             regionalUnlocks.push(REGION_EVENTS[index + 1].key);
             regionalUnlocks = [...new Set(regionalUnlocks)];
             pushEvent(`${REGION_EVENTS[index + 1].name}-regionen låstes upp!`, 'good');
@@ -1343,8 +1366,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const config = EVENT_CONFIG[region.key];
         const progress = getRegionalProgress(region);
         const counts = getRegionInventoryCounts(region);
+        const total = getRegionPokemonCount(region);
         const unlocked = regionalUnlocks.includes(region.key);
-        if (counts.unique >= 10) progress.hidden = true;
+        if (counts.unique >= total) progress.hidden = true;
         const card = document.createElement('article');
         card.className = 'region-event-card';
         const heading = document.createElement('h3');
@@ -1354,7 +1378,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         status.textContent = config.active ? 'Pågår globalt' : 'Pausat';
         const count = document.createElement('div');
         count.className = 'region-count';
-        count.textContent = `Fångster: ${counts.unique} unika / ${counts.total} totalt (${counts.shinyUnique} unika shiny)`;
+        count.textContent = `Pokédex: ${counts.unique}/${total} | Fångster: ${counts.total} totalt (${counts.shinyUnique} shiny-arter)`;
         if (!unlocked) {
           card.append(heading, status, count);
           const locked = document.createElement('div');
@@ -1368,7 +1392,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const missions = document.createElement('div');
         missions.className = 'region-missions';
         const missionData = [
-          ['Hemmelig fångst', progress.hidden, `Samla 10 unika Pokémon i ${region.name}`],
+          ['Hemmelig fångst', progress.hidden, `Samla alla ${total} Pokémon i ${region.name} (${counts.unique}/${total})`],
           ['Trade-vecka', Number(progress.trade || 0) >= 3, `Genomför 3 vanliga eller online-trades (${Number(progress.trade || 0)}/3)`],
           ['Shiny-race', Number(progress.shiny || 0) >= 3, `Fånga 3 shiny-Pokémon i regionen (${Number(progress.shiny || 0)}/3)`],
           ['Hemlig kod', progress.code, `Hitta koden: ${region.code}`]
@@ -1698,6 +1722,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateLeaderboardFromCurrent();
       updateStats();
       renderInventory();
+      renderRegionalEvents();
     }
 
     function loadProgress() {
@@ -1731,7 +1756,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         newYearClaimedYear = state.newYearClaimedYear || null;
         regionalEventProgress = state.regionalEventProgress || {};
         regionalEventClaims = state.regionalEventClaims || {};
-        regionalUnlocks = Array.isArray(state.regionalUnlocks) && state.regionalUnlocks.length ? state.regionalUnlocks : ['kanto'];
+        regionalUnlocks = normalizeRegionalUnlocks(state.regionalUnlocks);
         gradeLevel = String(state.gradeLevel || 'F');
         updateGradeDifficulty();
         if (currentUser) {
@@ -1840,13 +1865,26 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
 
     function maybeTriggerEventReward() {
-      const activeEvents = Object.entries(EVENT_CONFIG).filter(([, config]) => config.active);
+      const activeEvents = Object.entries(EVENT_CONFIG).filter(([key, config]) =>
+        config.active && (!REGION_EVENTS.some((region) => region.key === key) || regionalUnlocks.includes(key))
+      );
       if (!activeEvents.length) return null;
       const roll = Math.random() * 100;
       let cursor = 0;
       for (const [key, config] of activeEvents) {
         cursor += Number(config.rate);
         if (roll <= cursor) {
+          const region = REGION_EVENTS.find((item) => item.key === key);
+          if (region) {
+            const regionalPool = mons.filter((pokemon) => {
+              const id = Number(pokemon.id);
+              return Number.isInteger(id) && id >= region.min && id <= region.max
+                && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly;
+            });
+            if (!regionalPool.length) return null;
+            const pokemon = regionalPool[rand(0, regionalPool.length - 1)];
+            return { id: pokemon.id, name: pokemon.n, eventKey: key, regional: true };
+          }
           const total = config.rewards.reduce((sum, reward) => sum + Number(reward.chance), 0);
           let r = Math.random() * total;
           let amount = 0;
@@ -1863,7 +1901,14 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     function rollPokemon() {
       const eventReward = maybeTriggerEventReward();
       if (eventReward) {
-        return { id: eventReward.id, name: eventReward.name, shiny: false, rarity: '✨ Event', custom: true, eventKey: eventReward.eventKey };
+        return {
+          id: eventReward.id,
+          name: eventReward.name,
+          shiny: false,
+          rarity: '✨ Event',
+          custom: !eventReward.regional,
+          eventKey: eventReward.eventKey
+        };
       }
       if (!mons.length) {
         mons = [...FALLBACK_MONS];
