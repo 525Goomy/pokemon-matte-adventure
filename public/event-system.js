@@ -154,6 +154,32 @@
   });
   const ALL_EVENT_CATALOG = [...EVENT_CATALOG, ...EXTRA_EVENT_CATALOG];
   window.GAME_EVENT_CATALOG_KEYS = new Set(ALL_EVENT_CATALOG.map((event) => event.key));
+  const LEGACY_EVENT_SEEDS = [
+    ['christmas', 'Jul-Event', 'Jul-Event med exklusiva Pokémon och julklappar.', [25, 133, 225, 471, 582]],
+    ['olle', 'Olle Event', 'Olle-eventets egna belöningar och uppdrag.', [25]],
+    ['lucas', 'Lucas Event', 'Lucas-eventets egna belöningar och uppdrag.', [25]],
+    ['william', 'William Event', 'William-eventets egna belöningar och uppdrag.', [25]],
+    ['linnea', 'Linnea Event', 'Linnea-eventets egna belöningar och uppdrag.', [25]],
+    ['theo', 'Theo Event', 'Theo-eventets egna belöningar och uppdrag.', [25]],
+    ['dumpling', 'Dumpling Event', 'Dumpling-eventets egna belöningar och uppdrag.', [25]],
+    ['manna', 'Manna Event', 'Manna-eventets egna belöningar och uppdrag.', [25]],
+    ['tilda', 'Tilda Event', 'Tilda-eventets egna belöningar och uppdrag.', [25]],
+    ['bob', 'Bob Event', 'Bob-eventets egna belöningar och uppdrag.', [25]],
+    ['glitchfall', 'Simpsons: Pibby-katastrofen', 'Springfield är infekterat!', [25, 94, 133, 150, 151]],
+    ['rhythmrush', 'Family Guy: Quahogs undergång', 'Quahog är under attack!', [39, 63, 52, 133, 150]],
+    ['vida', 'Vida Event', 'Vida-eventets egna belöningar och uppdrag.', [25]],
+    ['kanto', 'Kanto Region-event', 'Samla Kantos Pokémon för att låsa upp nästa region.', [1, 2, 3, 25, 150]],
+    ['johto', 'Johto Region-event', 'Samla Johotos Pokémon för att låsa upp nästa region.', [152, 153, 154, 249, 250]],
+    ['hoenn', 'Hoenn Region-event', 'Samla Hoenns Pokémon för att låsa upp nästa region.', [252, 253, 254, 382, 383]],
+    ['sinnoh', 'Sinnoh Region-event', 'Samla Sinnohs Pokémon för att låsa upp nästa region.', [387, 388, 389, 483, 484]],
+    ['unova', 'Unova Region-event', 'Samla Unovas Pokémon för att låsa upp nästa region.', [494, 495, 496, 643, 644]],
+    ['kalos', 'Kalos Region-event', 'Samla Kalos Pokémon för att låsa upp nästa region.', [650, 651, 652, 716, 717]],
+    ['alola', 'Alola Region-event', 'Samla Alolas Pokémon för att låsa upp nästa region.', [722, 723, 724, 785, 786]],
+    ['galar', 'Galar Region-event', 'Samla Galars Pokémon för att låsa upp nästa region.', [810, 811, 812, 888, 889]],
+    ['paldea', 'Paldea Region-event', 'Samla Paldeas Pokémon för att låsa upp nästa region.', [906, 907, 908, 1007, 1008]]
+  ].map(([key, label, description, pokemonIds]) => ({
+    key, label, description, category: 'Klassiskt', pokemon_ids: pokemonIds
+  }));
 
   const ACTIONS = new Set(['question', 'correct', 'catch', 'shiny', 'battle']);
   const grid = document.getElementById('gameEventGrid');
@@ -178,7 +204,7 @@
   }
 
   function defaultEventData(key, label, supplied = {}) {
-    const seed = ALL_EVENT_CATALOG.find((event) => event.key === key);
+    const seed = [...ALL_EVENT_CATALOG, ...LEGACY_EVENT_SEEDS].find((event) => event.key === key);
     const config = window.EVENT_CONFIG?.[key];
     const pool = Array.isArray(supplied.pokemon_ids) && supplied.pokemon_ids.length
       ? supplied.pokemon_ids.map(Number)
@@ -529,7 +555,10 @@
       const description = document.createElement('p');
       description.textContent = config.eventData.description || '';
       const pool = document.createElement('p');
-      pool.textContent = `Event-Pokémon: ${(config.eventData.pokemon_ids || []).slice(0, 5).map((id) => window.getPokemonName ? window.getPokemonName(id) : `#${id}`).join(', ')}`;
+      const poolNames = config.usesPokedexPool
+        ? (config.eventData.pokemon_ids || []).slice(0, 5).map((id) => window.getPokemonName ? window.getPokemonName(id) : `#${id}`)
+        : (config.rewards || []).slice(0, 5).map((reward) => reward.name);
+      pool.textContent = `Event-Pokémon: ${poolNames.join(', ') || 'Inga belöningar konfigurerade'}`;
       card.append(title, state, description, pool);
       if (active) {
         const progress = currentProgress(row.event_key);
@@ -651,6 +680,35 @@
       return;
     }
     eventRows = data || [];
+    const existingKeys = new Set(eventRows.map((row) => String(row.event_key)));
+    const allSeeds = [...LEGACY_EVENT_SEEDS, ...ALL_EVENT_CATALOG];
+    allSeeds.forEach((seed) => {
+      if (existingKeys.has(seed.key)) return;
+      const syntheticConfig = window.EVENT_CONFIG[seed.key] || {
+        label: seed.label,
+        active: false,
+        rate: 2,
+        rewards: []
+      };
+      syntheticConfig.label = seed.label;
+      syntheticConfig.eventData = defaultEventData(seed.key, seed.label, {
+        description: seed.description,
+        category: seed.category,
+        pokemon_ids: seed.pokemon_ids
+      });
+      window.EVENT_CONFIG[seed.key] = syntheticConfig;
+      eventRows.push({
+        event_key: seed.key,
+        label: seed.label,
+        active: false,
+        rate: 2,
+        starts_at: null,
+        ends_at: null,
+        event_data: syntheticConfig.eventData,
+        updated_at: null,
+        _synthetic: true
+      });
+    });
     eventRows.forEach(applyEventRow);
     await loadProgress();
     const dailyLoginEvent = eventRows.find((row) => row.event_key === 'daily-login' && isEventActive(row));
@@ -907,11 +965,18 @@
     async function updateRow(row, values) {
       const database = client();
       if (!isAdmin() || !database) return;
-      const payload = { ...values, updated_at: new Date().toISOString() };
+      const eventConfig = window.EVENT_CONFIG[row.event_key];
+      const payload = {
+        event_key: row.event_key,
+        label: row.label,
+        rate: Number(row.rate),
+        event_data: eventConfig?.eventData || row.event_data || {},
+        ...values,
+        updated_at: new Date().toISOString()
+      };
       const { data, error } = await database
         .from('game_events')
-        .update(payload)
-        .eq('event_key', row.event_key)
+        .upsert(payload, { onConflict: 'event_key' })
         .select('event_key')
         .maybeSingle();
       if (error) {
@@ -924,11 +989,11 @@
         return;
       }
       Object.assign(row, payload);
-      const config = window.EVENT_CONFIG[row.event_key];
-      if (config) {
-        config.active = !!row.active;
-        config.startsAt = row.starts_at || null;
-        config.endsAt = row.ends_at || null;
+      const activeConfig = window.EVENT_CONFIG[row.event_key];
+      if (activeConfig) {
+        activeConfig.active = !!row.active;
+        activeConfig.startsAt = row.starts_at || null;
+        activeConfig.endsAt = row.ends_at || null;
       }
       await fetchEvents();
       renderAdminList();
