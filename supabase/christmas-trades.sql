@@ -33,6 +33,45 @@ create table if not exists public.christmas_trades (
   check (sender_id <> recipient_id)
 );
 
+create table if not exists public.christmas_advent_claims (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  claim_year integer not null,
+  day integer not null check (day between 1 and 25),
+  claimed_at timestamptz not null default now(),
+  primary key (user_id, claim_year, day)
+);
+
+create table if not exists public.pokemon_promo_codes (
+  code text primary key check (code = upper(code)),
+  pokemon_id text not null,
+  is_shiny boolean not null default false,
+  quantity integer not null default 1 check (quantity > 0),
+  coins integer not null default 0 check (coins >= 0),
+  money integer not null default 0 check (money >= 0),
+  active boolean not null default true
+);
+
+create table if not exists public.pokemon_promo_code_claims (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  code text not null references public.pokemon_promo_codes(code),
+  claimed_at timestamptz not null default now(),
+  primary key (user_id, code)
+);
+
+insert into public.pokemon_promo_codes (code, pokemon_id, is_shiny, quantity, coins, money)
+values
+  ('MATTE2026', '25', false, 1, 250, 250),
+  ('STARTER2026', '1', false, 1, 500, 500),
+  ('SHINY2026', '133', true, 1, 250, 250),
+  ('EVENT2026', '150', false, 1, 1000, 1000),
+  ('JULGLANS2026', 'santa-snorlax', false, 1, 750, 750),
+  ('GOLDEN2026', '385', false, 1, 1500, 1500),
+  ('MEWTWO2026', '150', false, 1, 2000, 2000),
+  ('SNOW2026', '471', false, 1, 500, 500),
+  ('STAR2026', '151', false, 1, 1500, 1500),
+  ('CATCH2026', '133', false, 2, 300, 300)
+on conflict (code) do nothing;
+
 create index if not exists christmas_trades_recipient_status_idx
   on public.christmas_trades (recipient_id, status, created_at desc);
 create index if not exists christmas_trades_sender_status_idx
@@ -41,6 +80,9 @@ create index if not exists christmas_trades_sender_status_idx
 alter table public.player_pokemon enable row level security;
 alter table public.player_inventory_revisions enable row level security;
 alter table public.christmas_trades enable row level security;
+alter table public.christmas_advent_claims enable row level security;
+alter table public.pokemon_promo_codes enable row level security;
+alter table public.pokemon_promo_code_claims enable row level security;
 
 grant select on public.christmas_trades to authenticated;
 
@@ -321,12 +363,99 @@ begin
 end;
 $$;
 
+create or replace function public.claim_christmas_advent_day(p_year integer, p_day integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_claimed_day integer;
+  v_prior_claims integer;
+begin
+  if v_user_id is null then raise exception 'Du måste vara inloggad.'; end if;
+  if p_year is null or p_day is null or p_year < 2020 or p_year > 2200 or p_day < 1 or p_day > 25 then
+    raise exception 'Ogiltig kalenderlucka.';
+  end if;
+  if p_year <> extract(year from current_date)::integer
+     or extract(month from current_date)::integer <> 12
+     or (p_day = 25 and extract(day from current_date)::integer < 24)
+     or (p_day < 25 and p_day > extract(day from current_date)::integer) then
+    raise exception 'Den här kalenderluckan är inte tillgänglig ännu.';
+  end if;
+  if p_day = 25 then
+    select count(*) into v_prior_claims
+    from public.christmas_advent_claims
+    where user_id = v_user_id and claim_year = p_year and day between 1 and 24;
+    if v_prior_claims <> 24 then
+      raise exception 'Öppna alla 24 julkalenderluckor först.';
+    end if;
+  end if;
+  insert into public.christmas_advent_claims (user_id, claim_year, day)
+  values (v_user_id, p_year, p_day)
+  on conflict (user_id, claim_year, day) do nothing
+  returning day into v_claimed_day;
+  return jsonb_build_object('ok', true, 'claimed', v_claimed_day is not null);
+end;
+$$;
+
+create or replace function public.redeem_pokemon_promo_code(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_promo public.pokemon_promo_codes%rowtype;
+begin
+  if v_user_id is null then raise exception 'Du måste vara inloggad.'; end if;
+  if length(v_code) < 3 or length(v_code) > 40 then
+    return jsonb_build_object('ok', false, 'reason', 'invalid_code');
+  end if;
+  select * into v_promo
+  from public.pokemon_promo_codes
+  where code = v_code and active;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'invalid_code'); end if;
+
+  insert into public.pokemon_promo_code_claims (user_id, code)
+  values (v_user_id, v_code)
+  on conflict (user_id, code) do nothing;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'already_redeemed'); end if;
+
+  insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
+  values (v_user_id, v_promo.pokemon_id, v_promo.is_shiny, v_promo.quantity)
+  on conflict (user_id, pokemon_id, is_shiny)
+  do update set quantity = public.player_pokemon.quantity + excluded.quantity;
+  insert into public.player_inventory_revisions (user_id)
+  values (v_user_id)
+  on conflict (user_id) do update
+  set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
+
+  return jsonb_build_object(
+    'ok', true,
+    'code', v_code,
+    'pokemon_id', v_promo.pokemon_id,
+    'is_shiny', v_promo.is_shiny,
+    'quantity', v_promo.quantity,
+    'coins', v_promo.coins,
+    'money', v_promo.money
+  );
+end;
+$$;
+
 revoke all on function public._pokemon_inventory_json(uuid) from public, anon, authenticated;
 revoke all on function public.load_my_pokemon_inventory() from public, anon;
 revoke all on function public.save_my_pokemon_inventory(jsonb, jsonb, bigint) from public, anon;
 revoke all on function public.send_christmas_trade(text, text, boolean, text, boolean) from public, anon;
 revoke all on function public.respond_to_christmas_trade(bigint, text) from public, anon;
+revoke all on function public.claim_christmas_advent_day(integer, integer) from public, anon;
+revoke all on function public.redeem_pokemon_promo_code(text) from public, anon;
 grant execute on function public.load_my_pokemon_inventory() to authenticated;
 grant execute on function public.save_my_pokemon_inventory(jsonb, jsonb, bigint) to authenticated;
 grant execute on function public.send_christmas_trade(text, text, boolean, text, boolean) to authenticated;
 grant execute on function public.respond_to_christmas_trade(bigint, text) to authenticated;
+grant execute on function public.claim_christmas_advent_day(integer, integer) to authenticated;
+grant execute on function public.redeem_pokemon_promo_code(text) to authenticated;

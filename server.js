@@ -46,8 +46,8 @@ app.get('*', (_req, res) => {
       };
       const freshState = (name, role) => ({
         username: name, password: null, score: 0, level: 1, streak: 0, caught: 0,
-        qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed',
-        inventory: {}, shinyInventory: {}, achievementClaims: {}, adventClaims: {}, christmasQuestClaims: {},
+        qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed', subject: String(subject || 'math'),
+        inventory: {}, shinyInventory: {}, achievementClaims: {}, adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
         regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'], gradeLevel: String(gradeLevel || 'F'),
         currentRole: role || 'player', wins: 0, losses: 0
@@ -66,6 +66,7 @@ app.get('*', (_req, res) => {
       };
 
       loginUser = function loginWithIsolatedSave(name, pass, role = 'player') {
+        if (typeof setAfkMode === 'function') setAfkMode(false);
         let saved = null;
         const userKey = accountSaveKey(name);
         try {
@@ -86,8 +87,8 @@ app.get('*', (_req, res) => {
         // Clear all in-memory values before the game's loader reads the new
         // account's data, so stats/inventory from the previous trainer vanish.
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
-        coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
-        inventory = {}; shinyInventory = {}; achievementClaims = {};
+        coins = 0; money = 0; playSeconds = 0; mode = 'mixed'; subject = 'math';
+        inventory = {}; shinyInventory = {}; achievementClaims = {}; redeemedCodes = {};
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
@@ -182,6 +183,7 @@ app.get('*', (_req, res) => {
         if (typeof fillSpawnSuggestions === 'function') fillSpawnSuggestions();
       };
       addVidaToDex();
+      window.refreshDexIndex?.();
 
       // Create a visible tabbed admin UI directly in the existing admin panel.
       const existingBoxes = [...panel.querySelectorAll(':scope > .admin-box')];
@@ -198,7 +200,7 @@ app.get('*', (_req, res) => {
       const eventsBox = document.createElement('div');
       eventsBox.id = 'eventsTabPanel';
       eventsBox.className = 'admin-box';
-      eventsBox.innerHTML = '<h3>🎉 Globala eventinställningar</h3><p>Starta eller pausa kampanjer för alla spelare och justera sannolikheten för eventfångst per Pokémon-rullning. Ändringar sparas i Supabase.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="12" max="100" step="1" value="12" style="width:100%"><small>Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small>';
+      eventsBox.innerHTML = '<h3>🎉 Globala eventinställningar</h3><p>Starta eller pausa kampanjer för alla spelare och justera sannolikheten för eventfångst per Pokémon-rullning. Ändringar sparas i Supabase.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="0" max="100" step="1" value="12" style="width:100%"><small>Välj 0–100 %. Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small>';
       panel.appendChild(eventsBox);
       const campaignBox = document.createElement('div');
       campaignBox.id = 'campaignsTabPanel';
@@ -261,23 +263,36 @@ app.get('*', (_req, res) => {
         const host = document.getElementById('eventControls');
         if (!host) return;
         host.replaceChildren();
+        const activeRateTotal = () => Object.values(EVENT_CONFIG)
+          .filter((event) => event.active)
+          .reduce((sum, event) => sum + Math.max(0, Math.min(100, Number(event.rate) || 0)), 0);
         Object.entries(EVENT_CONFIG).forEach(([key, config]) => {
+          const isRegionEvent = REGION_EVENTS.some((region) => region.key === key);
+          if (isRegionEvent) config.rate = 100;
           const row = document.createElement('div');
           row.className = 'row-item';
           const label = document.createElement('div');
           const title = document.createElement('strong');
           title.textContent = config.label;
           const detail = document.createElement('small');
-          detail.textContent = 'Spawnchans: ' + config.rate + '%';
+          detail.textContent = isRegionEvent
+            ? 'Alla Pokémon-spawns från regionen: 100%'
+            : 'Event-Pokémon per Pokémon-rullning: ' + config.rate + '%';
           label.append(title, detail);
           const rate = document.createElement('input');
           rate.type = 'number'; rate.min = '0'; rate.max = '100'; rate.step = '0.1'; rate.value = String(config.rate);
-          rate.setAttribute('aria-label', 'Spawnchans för ' + config.label);
+          rate.setAttribute('aria-label', 'Sannolikhet för event-Pokémon i ' + config.label + ' per Pokémon-rullning');
           rate.style.width = '88px';
+          rate.disabled = isRegionEvent;
           rate.addEventListener('change', async () => {
             if (!isPrivileged()) return alert('Endast admin/owner får ändra events.');
             const next = Number(rate.value);
             if (!Number.isFinite(next) || next < 0 || next > 100) return alert('Ange en chans mellan 0 och 100 %.');
+            const nextTotal = activeRateTotal() + (config.active ? next - Number(config.rate) : 0);
+            if (nextTotal > 100 && next > Number(config.rate)) {
+              rate.value = String(config.rate);
+              return alert('Aktiva event kan tillsammans ha högst 100 % spawnchans.');
+            }
             const before = config.rate; config.rate = next;
             if (!(await persistEvent(key))) config.rate = before;
             renderEventControls();
@@ -287,6 +302,10 @@ app.get('*', (_req, res) => {
           toggle.textContent = config.active ? 'Stäng av' : 'Starta';
           toggle.addEventListener('click', async () => {
             if (!isPrivileged()) return alert('Endast admin/owner får ändra events.');
+            const nextTotal = activeRateTotal() + (config.active ? -Number(config.rate) : Number(config.rate));
+            if (!config.active && nextTotal > 100) {
+              return alert('Aktiva event kan tillsammans ha högst 100 % spawnchans. Sänk en annan aktiv chans först.');
+            }
             const before = config.active; config.active = !before;
             const beforeStartsAt = config.startsAt;
             const beforeEndsAt = config.endsAt;
@@ -304,6 +323,11 @@ app.get('*', (_req, res) => {
           row.append(label, rate, toggle);
           host.appendChild(row);
         });
+        const total = document.createElement('small');
+        total.textContent = 'Aktiv sammanlagd spawnchans: ' + activeRateTotal().toFixed(1) + '% av 100%';
+        total.style.fontWeight = '700';
+        total.style.color = activeRateTotal() > 100 ? '#b52e2e' : '';
+        host.appendChild(total);
         if (typeof window.renderEventCampaigns === 'function') {
           window.renderEventCampaigns(document.getElementById('adminCampaignCards'), true);
           window.renderEventCampaigns(document.getElementById('eventCampaignCards'));
@@ -444,11 +468,14 @@ app.get('*', (_req, res) => {
           const active = scheduled
             ? (start === null || !Number.isFinite(start) || now >= start) && (end === null || !Number.isFinite(end) || now < end)
             : !!event.active;
-          if (config.active !== active || Number(config.rate) !== Number(event.rate)) changed = true;
+          const rate = REGION_EVENTS.some((region) => region.key === event.event_key)
+            ? 100
+            : Number(event.rate);
+          if (config.active !== active || Number(config.rate) !== rate) changed = true;
           config.active = active;
           config.startsAt = event.starts_at || null;
           config.endsAt = event.ends_at || null;
-          if (Number.isFinite(Number(event.rate))) config.rate = Number(event.rate);
+          if (Number.isFinite(rate)) config.rate = rate;
         });
         if (changed) renderEventControls();
       }
@@ -474,7 +501,7 @@ app.get('*', (_req, res) => {
         const { data, error } = await client.from('game_settings').select('setting_value').eq('setting_key', 'shiny_chance').maybeSingle();
         if (error) { console.error('Shiny boost kunde inte läsas:', error.message); return; }
         const value = Number(data?.setting_value);
-        if (Number.isFinite(value) && value >= 12 && value <= 100) {
+        if (Number.isFinite(value) && value >= 0 && value <= 100) {
           window.__pokemonShinyChance = value / 100;
           shinySlider.value = String(value);
           shinyValue.textContent = value + '%';

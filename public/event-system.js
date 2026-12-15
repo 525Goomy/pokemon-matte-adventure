@@ -754,6 +754,7 @@
       });
     });
     eventRows.forEach(applyEventRow);
+    window.refreshDexIndex?.();
     await loadProgress();
     const dailyLoginEvent = eventRows.find((row) => row.event_key === 'daily-login' && isEventActive(row));
     if (dailyLoginEvent) await claimDailyLogin(dailyLoginEvent);

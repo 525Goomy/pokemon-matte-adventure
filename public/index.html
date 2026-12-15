@@ -747,6 +747,14 @@
           <option value="9">Årskurs 9</option>
           <option value="vuxen">Vuxen</option>
         </select>
+        <label for="subjectSelect"><strong>Ämne:</strong></label>
+        <select id="subjectSelect" aria-label="Välj skolämne">
+          <option value="math">Matematik</option>
+          <option value="swedish">Svenska</option>
+          <option value="english">Engelska</option>
+          <option value="science">NO</option>
+          <option value="social">SO</option>
+        </select>
         <span id="difficultySummary" class="difficulty-badge easy">Lätt – F till 3</span>
       </div>
       <div class="center" style="margin-top: 12px; text-align:center;">
@@ -767,7 +775,9 @@
         <button class="btn red" id="resetAllData">🔄 Återställ spel</button>
         <button class="btn secondary" id="mode">Byt räknesätt: Blandat</button>
         <button class="btn" id="restart">Börja om</button>
+        <button class="btn gold" id="afkToggle" type="button" aria-pressed="false">🌙 Starta AFK</button>
       </div>
+      <div id="afkStatus" role="status" aria-live="polite" style="text-align:center;margin-top:8px;color:var(--muted);font-weight:700;"></div>
       <div style="text-align:center; margin-top:12px;">
         <b id="badge">🏅 Nybörjartränare</b>
       </div>
@@ -784,6 +794,16 @@
       <div id="adventGrid" class="advent-grid"></div>
       <div id="adventMilestone" style="margin-top:10px;font-weight:900;"></div>
       <div id="secretGift"></div>
+    </section>
+
+    <section class="story-box" id="promoCodeSection" style="margin-top:16px;">
+      <h3>🎟️ Inlösenkoder</h3>
+      <p>Skriv in en kod för att få Pokémon och pengar. Varje kod kan användas en gång per konto.</p>
+      <div class="account-row" style="justify-content:flex-start;">
+        <input id="promoCodeInput" type="text" maxlength="40" placeholder="Skriv in en kod" autocomplete="off">
+        <button id="redeemPromoCode" class="btn gold" type="button">Lös in kod</button>
+      </div>
+      <div id="promoCodeStatus" role="status" aria-live="polite"></div>
     </section>
 
     <section class="story-box" id="christmasQuestsSection" data-tutorial-target="quests" style="margin-top:16px;">
@@ -902,9 +922,12 @@
     <div class="grid">
       <section class="section">
         <h2 style="margin-top:0;">📚 Pokédex</h2>
-        <div class="tabs">
+        <div class="tabs" id="dexTabs">
           <button class="tab active" data-tab="normal">Vanligt index</button>
-          <button class="tab" data-tab="shiny">✨ Shiny</button>
+          <button class="tab" data-tab="shiny">✨ Shiny-index</button>
+          <button class="tab" data-tab="events">🎉 Event-index</button>
+          <button class="tab" data-tab="creators">🧑‍🎨 Skapar-index</button>
+          <button class="tab" data-tab="christmas">🎄 Jul-index</button>
         </div>
         <div class="dexSearch">
           <input id="dexSearch" placeholder="Sök Pokémon…" />
@@ -914,6 +937,7 @@
             <option value="240">240</option>
           </select>
         </div>
+        <div id="indexStatus" style="margin:8px 0;color:var(--muted);font-weight:700;"></div>
         <div class="dexGrid" id="dexGrid"></div>
       </section>
 
@@ -1168,15 +1192,15 @@
         { id: 'pulse-ram-rytm', name: 'Brian (korrumperad)', chance: 20 },
         { id: 'quiet-wolf-vilo', name: 'Quahog-invånare (korrumperad)', chance: 10 }
       ] },
-      kanto: { label: 'Kanto Region-event', active: false, rate: 1.5, rewards: [{ id: 'kanto-master', name: 'Kanto Mästare', chance: 100 }] },
-      johto: { label: 'Johto Region-event', active: false, rate: 1.5, rewards: [{ id: 'johto-master', name: 'Johto Mästare', chance: 100 }] },
-      hoenn: { label: 'Hoenn Region-event', active: false, rate: 1.5, rewards: [{ id: 'hoenn-master', name: 'Hoenn Mästare', chance: 100 }] },
-      sinnoh: { label: 'Sinnoh Region-event', active: false, rate: 1.5, rewards: [{ id: 'sinnoh-master', name: 'Sinnoh Mästare', chance: 100 }] },
-      unova: { label: 'Unova Region-event', active: false, rate: 1.5, rewards: [{ id: 'unova-master', name: 'Unova Mästare', chance: 100 }] },
-      kalos: { label: 'Kalos Region-event', active: false, rate: 1.5, rewards: [{ id: 'kalos-master', name: 'Kalos Mästare', chance: 100 }] },
-      alola: { label: 'Alola Region-event', active: false, rate: 1.5, rewards: [{ id: 'alola-master', name: 'Alola Mästare', chance: 100 }] },
-      galar: { label: 'Galar Region-event', active: false, rate: 1.5, rewards: [{ id: 'galar-master', name: 'Galar Mästare', chance: 100 }] },
-      paldea: { label: 'Paldea Region-event', active: false, rate: 1.5, rewards: [{ id: 'paldea-master', name: 'Paldea Mästare', chance: 100 }] }
+      kanto: { label: 'Kanto Region-event', active: false, rate: 100, rewards: [{ id: 'kanto-master', name: 'Kanto Mästare', chance: 100 }] },
+      johto: { label: 'Johto Region-event', active: false, rate: 100, rewards: [{ id: 'johto-master', name: 'Johto Mästare', chance: 100 }] },
+      hoenn: { label: 'Hoenn Region-event', active: false, rate: 100, rewards: [{ id: 'hoenn-master', name: 'Hoenn Mästare', chance: 100 }] },
+      sinnoh: { label: 'Sinnoh Region-event', active: false, rate: 100, rewards: [{ id: 'sinnoh-master', name: 'Sinnoh Mästare', chance: 100 }] },
+      unova: { label: 'Unova Region-event', active: false, rate: 100, rewards: [{ id: 'unova-master', name: 'Unova Mästare', chance: 100 }] },
+      kalos: { label: 'Kalos Region-event', active: false, rate: 100, rewards: [{ id: 'kalos-master', name: 'Kalos Mästare', chance: 100 }] },
+      alola: { label: 'Alola Region-event', active: false, rate: 100, rewards: [{ id: 'alola-master', name: 'Alola Mästare', chance: 100 }] },
+      galar: { label: 'Galar Region-event', active: false, rate: 100, rewards: [{ id: 'galar-master', name: 'Galar Mästare', chance: 100 }] },
+      paldea: { label: 'Paldea Region-event', active: false, rate: 100, rewards: [{ id: 'paldea-master', name: 'Paldea Mästare', chance: 100 }] }
     };
     window.EVENT_CONFIG = EVENT_CONFIG;
 
@@ -1542,6 +1566,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let currentPassword = null;
     let currentRole = 'player';
     let mode = 'mixed';
+    let subject = 'math';
     let score = 0;
     let level = 1;
     let streak = 0;
@@ -1554,6 +1579,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let shinyInventory = {};
     let achievementClaims = {};
     let adventClaims = {};
+    let redeemedCodes = {};
+    const pendingAdventClaims = new Set();
     let christmasQuestClaims = {};
     let holidayMilestones = {};
     let holidayClaimedYear = null;
@@ -1564,6 +1591,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let gradeLevel = 'F';
     let currentPokemon = null;
     let answer = null;
+    let afkMode = false;
+    let afkAnswerTimer = null;
+    let activeDexIndex = 'normal';
     let activeBoard = 'money';
 
     function $(id) { return document.getElementById(id); }
@@ -1742,7 +1772,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
     function updateModeText() {
       const labels = { mixed: 'Blandat', '+': 'Addition', '-': 'Subtraktion', '×': 'Multiplikation', '÷': 'Division' };
-      $('mode').textContent = 'Byt räknesätt: ' + labels[mode];
+      const modeButton = $('mode');
+      modeButton.disabled = subject !== 'math';
+      modeButton.textContent = subject === 'math'
+        ? 'Byt räknesätt: ' + labels[mode]
+        : 'Räknesätt: endast matematik';
     }
 
     function rand(min, max) {
@@ -1772,10 +1806,12 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         money,
         playSeconds,
         mode,
+        subject,
         inventory,
         shinyInventory,
         achievementClaims,
         adventClaims,
+        redeemedCodes,
         christmasQuestClaims,
         holidayMilestones,
         holidayClaimedYear,
@@ -1838,10 +1874,13 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         money = Number(state.money || 0);
         playSeconds = Number(state.playSeconds || 0);
         mode = state.mode || 'mixed';
+        subject = ['math', 'swedish', 'english', 'science', 'social'].includes(state.subject) ? state.subject : 'math';
+        $('subjectSelect').value = subject;
         inventory = state.inventory || {};
         shinyInventory = state.shinyInventory || {};
         achievementClaims = state.achievementClaims && typeof state.achievementClaims === 'object' ? state.achievementClaims : {};
         adventClaims = state.adventClaims || {};
+        redeemedCodes = state.redeemedCodes && typeof state.redeemedCodes === 'object' ? state.redeemedCodes : {};
         christmasQuestClaims = state.christmasQuestClaims || {};
         holidayMilestones = state.holidayMilestones || {};
         holidayClaimedYear = state.holidayClaimedYear || null;
@@ -1903,35 +1942,91 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
     window.updateGradeDifficulty = updateGradeDifficulty;
 
-    function makeQuestion() {
-      let qText, choices, correct;
-      const ops = mode === 'mixed' ? ['+', '-', '×', '÷'] : [mode];
-      const op = ops[rand(0, ops.length - 1)];
-      const profile = getDifficultyProfile();
-      let a, b, res;
+    const SUBJECT_QUESTIONS = {
+      swedish: [
+        ['Vilket ord är ett verb?', 'springer', ['blå', 'stol', 'snabb']],
+        ['Vad är motsatsen till "mörk"?', 'ljus', ['tung', 'kall', 'lång']],
+        ['Vilket ord är ett substantiv?', 'cykel', ['hoppar', 'glad', 'snabbt']],
+        ['Vilken mening har stor bokstav och punkt?', 'Idag spelar vi.', ['idag spelar vi.', 'Idag spelar vi', 'idag spelar vi']],
+        ['Vad heter flera katter?', 'katter', ['kattor', 'katterna två', 'katt']],
+        ['Vilket ord är rättstavat?', 'fönster', ['fönnster', 'föenster', 'fönstre']],
+        ['Vilket skiljetecken avslutar en fråga?', '?', ['.', '!', ',']],
+        ['Vilket ord beskriver hur någon springer?', 'snabbt', ['springa', 'löpare', 'snabbhet']]
+      ],
+      english: [
+        ['Vad betyder "cat" på svenska?', 'katt', ['hund', 'fågel', 'häst']],
+        ['Vad betyder "book" på svenska?', 'bok', ['bord', 'penna', 'väska']],
+        ['Vad betyder "blue" på svenska?', 'blå', ['grön', 'röd', 'gul']],
+        ['Vilket ord betyder "äpple"?', 'apple', ['orange', 'bread', 'water']],
+        ['Fyll i: "I ___ happy."', 'am', ['is', 'are', 'be']],
+        ['Vad är motsatsen till "hot"?', 'cold', ['warm', 'fast', 'tall']],
+        ['Vad betyder "good morning"?', 'god morgon', ['god natt', 'god kväll', 'hej då']],
+        ['Vad betyder "water" på svenska?', 'vatten', ['mjölk', 'juice', 'bröd']]
+      ],
+      science: [
+        ['Vid vilken temperatur fryser vatten?', '0 °C', ['10 °C', '50 °C', '100 °C']],
+        ['Vilken kroppsdel pumpar runt blodet?', 'hjärtat', ['lungorna', 'magsäcken', 'njurarna']],
+        ['Vad kallas vatten i fast form?', 'is', ['ånga', 'dimma', 'regn']],
+        ['Vad kretsar jorden runt?', 'solen', ['månen', 'Mars', 'Polstjärnan']],
+        ['Vilken kraft drar föremål mot marken?', 'gravitation', ['magnetism', 'friktion', 'elektricitet']],
+        ['Vilken gas behöver människor för att andas?', 'syre', ['helium', 'väte', 'koldioxid']],
+        ['Vad hjälper bin blommor med?', 'pollinering', ['frysning', 'förbränning', 'avdunstning']],
+        ['Vilken energikälla lyser och värmer jorden?', 'solen', ['månen', 'molnen', 'norrskenet']]
+      ],
+      social: [
+        ['Vad heter Sveriges huvudstad?', 'Stockholm', ['Göteborg', 'Malmö', 'Uppsala']],
+        ['I vilken världsdel ligger Sverige?', 'Europa', ['Afrika', 'Asien', 'Sydamerika']],
+        ['Vad kallas Sveriges folkvalda parlament?', 'riksdagen', ['regeringen', 'kommunen', 'domstolen']],
+        ['Vad hjälper kartans teckenförklaring dig att förstå?', 'kartans symboler', ['vädret', 'klockan', 'språket']],
+        ['Vad innebär demokrati?', 'att människor får vara med och bestämma', ['att en person bestämmer allt', 'att ingen får rösta', 'att lagar saknas']],
+        ['Vilka färger har Sveriges flagga?', 'blå och gul', ['röd och vit', 'grön och vit', 'svart och gul']],
+        ['Vad ansvarar en kommun bland annat för?', 'lokala tjänster som skola', ['landets valuta', 'andra länders lagar', 'världshaven']],
+        ['Vilket hav ligger öster om Sverige?', 'Östersjön', ['Medelhavet', 'Svarta havet', 'Kaspiska havet']]
+      ]
+    };
 
-      if (op === '+') {
-        a = rand(1, profile.additionMax);
-        b = rand(1, profile.additionMax);
-        res = a + b;
-      } else if (op === '-') {
-        a = rand(profile.subtractMin + 1, profile.subtractMax);
-        b = rand(1, a - 1);
-        res = a - b;
-      } else if (op === '×') {
-        a = rand(profile.multiplyMin, profile.multiplyMax);
-        b = rand(profile.multiplyMin, profile.multiplyMax);
-        res = a * b;
+    function makeQuestion() {
+      if (afkAnswerTimer !== null) {
+        clearTimeout(afkAnswerTimer);
+        afkAnswerTimer = null;
+      }
+      let qText, choices, correct;
+      if (subject !== 'math') {
+        const questions = SUBJECT_QUESTIONS[subject];
+        const selected = questions[rand(0, questions.length - 1)];
+        qText = selected[0];
+        correct = selected[1];
+        choices = shuffle([correct, ...selected[2]]);
       } else {
-        b = rand(profile.divideMin, profile.divideMax);
-        res = rand(2, profile.quotientMax);
-        a = b * res;
+        const ops = mode === 'mixed' ? ['+', '-', '×', '÷'] : [mode];
+        const op = ops[rand(0, ops.length - 1)];
+        const profile = getDifficultyProfile();
+        let a, b, res;
+
+        if (op === '+') {
+          a = rand(1, profile.additionMax);
+          b = rand(1, profile.additionMax);
+          res = a + b;
+        } else if (op === '-') {
+          a = rand(profile.subtractMin + 1, profile.subtractMax);
+          b = rand(1, a - 1);
+          res = a - b;
+        } else if (op === '×') {
+          a = rand(profile.multiplyMin, profile.multiplyMax);
+          b = rand(profile.multiplyMin, profile.multiplyMax);
+          res = a * b;
+        } else {
+          b = rand(profile.divideMin, profile.divideMax);
+          res = rand(2, profile.quotientMax);
+          a = b * res;
+        }
+
+        qText = `${a} ${op} ${b} = ?`;
+        const opts = [String(res), String(res + 1), String(Math.max(0, res - 1)), String(res + 2)];
+        choices = shuffle(opts);
+        correct = String(res);
       }
 
-      qText = `${a} ${op} ${b} = ?`;
-      const opts = [String(res), String(res + 1), String(Math.max(0, res - 1)), String(res + 2)];
-      choices = shuffle(opts);
-      correct = String(res);
       answer = correct;
 
       $('question').textContent = qText;
@@ -1958,6 +2053,41 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('bar').style.width = `${(qCount % 10) * 10}%`;
       $('msg').textContent = '';
       $('msg').className = 'msg';
+      scheduleAfkAnswer();
+    }
+
+    function scheduleAfkAnswer() {
+      if (!afkMode || !currentUser || answer === null) return;
+      const expectedAnswer = String(answer);
+      afkAnswerTimer = setTimeout(() => {
+        afkAnswerTimer = null;
+        if (!afkMode || !currentUser || String(answer) !== expectedAnswer) return;
+        const correctButton = [...document.querySelectorAll('.ans')]
+          .find((button) => button.textContent === expectedAnswer && !button.disabled);
+        if (correctButton) checkAnswer(expectedAnswer, correctButton);
+      }, 1200);
+    }
+
+    function setAfkMode(enabled) {
+      if (enabled && !currentUser) {
+        $('afkStatus').textContent = 'Logga in för att starta AFK-läget.';
+        return;
+      }
+      afkMode = enabled;
+      const button = $('afkToggle');
+      const status = $('afkStatus');
+      button.setAttribute('aria-pressed', String(afkMode));
+      button.textContent = afkMode ? '⏸ Stoppa AFK' : '🌙 Starta AFK';
+      button.classList.toggle('red', afkMode);
+      button.classList.toggle('gold', !afkMode);
+      status.textContent = afkMode
+        ? 'AFK är på – spelet svarar automatiskt rätt efter en kort paus.'
+        : '';
+      if (afkMode) scheduleAfkAnswer();
+      else if (afkAnswerTimer !== null) {
+        clearTimeout(afkAnswerTimer);
+        afkAnswerTimer = null;
+      }
     }
 
     function maybeTriggerEventReward() {
@@ -1965,6 +2095,12 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         config.active && (!REGION_EVENTS.some((region) => region.key === key) || regionalUnlocks.includes(key))
       );
       if (!activeEvents.length) return null;
+      const activeRegion = REGION_EVENTS.find((region) =>
+        activeEvents.some(([key]) => key === region.key)
+      );
+      if (activeRegion) {
+        return getRegionalEventReward(activeRegion);
+      }
       const eventRate = (config) => Math.max(0, Math.min(100, Number(config.rate) || 0));
       const totalRate = activeEvents.reduce((sum, [, config]) => sum + eventRate(config), 0);
       if (!totalRate || Math.random() * 100 >= Math.min(100, totalRate)) return null;
@@ -2003,14 +2139,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       }
       const region = REGION_EVENTS.find((item) => item.key === key);
       if (region) {
-        const regionalPool = mons.filter((pokemon) => {
-          const id = Number(pokemon.id);
-          return Number.isInteger(id) && id >= region.min && id <= region.max
-            && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly;
-        });
-        if (!regionalPool.length) return null;
-        const pokemon = regionalPool[rand(0, regionalPool.length - 1)];
-        return { id: pokemon.id, name: pokemon.n, eventKey: key, regional: true, custom: false };
+        return getRegionalEventReward(region);
       }
       const total = config.rewards.reduce((sum, reward) => sum + Number(reward.chance), 0);
       let roll = Math.random() * total;
@@ -2022,11 +2151,28 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return fallbackReward ? { id: fallbackReward.id, name: fallbackReward.name, eventKey: key, custom: true } : null;
     }
 
+    function getRegionalEventReward(region) {
+      const source = mons.length ? mons : FALLBACK_MONS;
+      const regionalPool = source.filter((pokemon) => {
+        const id = Number(pokemon.id);
+        return Number.isInteger(id) && id >= region.min && id <= region.max
+          && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly;
+      });
+      if (!regionalPool.length) {
+        console.error(`Region-eventet ${region.key} saknar Pokémon i sin spawn-pool.`);
+        return null;
+      }
+      const pokemon = regionalPool[rand(0, regionalPool.length - 1)];
+      return { id: pokemon.id, name: pokemon.n, eventKey: region.key, regional: true, custom: false };
+    }
+
     function rollPokemon() {
       const eventReward = maybeTriggerEventReward();
       if (eventReward) {
+        const baseShinyChance = Number.isFinite(Number(window.__pokemonShinyChance))
+          ? Number(window.__pokemonShinyChance) : 0.12;
         const eventShiny = (eventReward.regional || eventReward.custom === false)
-          && Math.random() < Math.min(1, (Number(window.__pokemonShinyChance) || 0.12) * getActiveEventMultiplier('shiny_multiplier'));
+          && Math.random() < Math.min(1, baseShinyChance * getActiveEventMultiplier('shiny_multiplier'));
         return {
           id: eventReward.id,
           name: eventReward.name,
@@ -2050,6 +2196,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
 
     function checkAnswer(value, btn) {
+      if (afkAnswerTimer !== null) {
+        clearTimeout(afkAnswerTimer);
+        afkAnswerTimer = null;
+      }
       [...document.querySelectorAll('.ans')].forEach(x => x.disabled = true);
 
       if (String(value) === String(answer)) {
@@ -2236,34 +2386,91 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       });
     }
 
+    const CREATOR_EVENT_KEYS = new Set([
+      'bob', 'dumpling', 'linnea', 'lucas', 'manna', 'olle', 'theo', 'tilda', 'vida', 'william'
+    ]);
+
+    function isChristmasEvent(key, config) {
+      const category = String(config?.eventData?.category || '').toLowerCase();
+      return key === 'christmas' || key === 'christmas-event'
+        || category.includes('christmas') || category.includes('jul');
+    }
+
+    function getDexEntries(index) {
+      const standardMons = mons.filter((pokemon) =>
+        !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
+      );
+      if (index === 'normal' || index === 'shiny') return standardMons;
+
+      const entries = new Map();
+      const addPokemon = (pokemon) => {
+        if (pokemon && pokemon.id !== undefined) entries.set(String(pokemon.id), pokemon);
+      };
+      const addPokedexPokemon = (id) => {
+        const pokemon = mons.find((entry) => String(entry.id) === String(id));
+        if (pokemon && !pokemon.custom && !pokemon.event && !pokemon.calendarOnly) addPokemon(pokemon);
+      };
+
+      if (index === 'creators') {
+        mons.filter((pokemon) => CREATOR_EVENT_KEYS.has(pokemon.event)).forEach(addPokemon);
+      } else if (index === 'christmas') {
+        SPECIAL_MONSTERS.filter((pokemon) => pokemon.event === 'christmas' || pokemon.calendarOnly).forEach(addPokemon);
+        ADVENT_REWARDS.forEach((reward) => addPokemon(SPECIAL_MONSTERS.find((pokemon) => pokemon.id === reward.id)));
+        Object.entries(EVENT_CONFIG).forEach(([key, config]) => {
+          if (!isChristmasEvent(key, config)) return;
+          (config.eventData?.pokemon_ids || []).forEach(addPokedexPokemon);
+        });
+      } else if (index === 'events') {
+        SPECIAL_MONSTERS.filter((pokemon) =>
+          pokemon.event && pokemon.event !== 'rank' && !pokemon.achievement
+          && !CREATOR_EVENT_KEYS.has(pokemon.event)
+          && pokemon.event !== 'christmas'
+        ).forEach(addPokemon);
+        Object.entries(EVENT_CONFIG).forEach(([key, config]) => {
+          if (CREATOR_EVENT_KEYS.has(key) || isChristmasEvent(key, config)) return;
+          (config.eventData?.pokemon_ids || []).forEach(addPokedexPokemon);
+        });
+        REGION_EVENTS.forEach((region) => {
+          for (let id = region.min; id <= region.max; id += 1) addPokedexPokemon(id);
+        });
+      }
+
+      return [...entries.values()].sort((a, b) =>
+        String(a.n).localeCompare(String(b.n), 'sv', { sensitivity: 'base' })
+      );
+    }
+
     function renderDex() {
-      const search = $('dexSearch') ? $('dexSearch').value.toLowerCase() : '';
-      const list = mons.filter(p => {
-        if (!search) return true;
-        return p.n.toLowerCase().includes(search) || String(p.id).includes(search);
-      });
+      const search = $('dexSearch') ? $('dexSearch').value.trim().toLowerCase() : '';
+      const entries = getDexEntries(activeDexIndex);
+      const list = entries.filter((pokemon) =>
+        !search || pokemon.n.toLowerCase().includes(search) || String(pokemon.id).toLowerCase().includes(search)
+      );
       const grid = $('dexGrid');
       grid.innerHTML = '';
       const shown = list.slice(0, Number($('dexPageSize').value) || 60);
-      shown.forEach(p => {
-        const have = Number(inventory[p.id] || 0) > 0 || Number(shinyInventory[p.id] || 0) > 0;
+      shown.forEach((pokemon) => {
+        const have = Number(inventory[pokemon.id] || 0) > 0 || Number(shinyInventory[pokemon.id] || 0) > 0;
+        const shinyHave = Number(shinyInventory[pokemon.id] || 0) > 0;
         const item = document.createElement('div');
-        item.className = 'dexItem' + (!have ? ' locked' : '');
+        const isShinyIndex = activeDexIndex === 'shiny';
+        const visibleHave = isShinyIndex ? shinyHave : have;
+        item.className = 'dexItem' + (!visibleHave ? ' locked' : '');
         const img = document.createElement('img');
         img.className = 'img';
-        img.src = spriteUrl(p.id, !!shinyInventory[p.id]);
-        img.alt = p.n;
+        img.src = spriteUrl(pokemon.id, isShinyIndex && shinyHave);
+        img.alt = pokemon.n;
         img.onerror = () => { img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46'><rect width='46' height='46' fill='#dfeaff'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='12' font-weight='900' fill='#2f80ed'>?</text></svg>`); };
         const num = document.createElement('div');
         num.className = 'num';
-        num.textContent = '#' + p.id;
+        num.textContent = '#' + pokemon.id;
         const name = document.createElement('div');
-        name.textContent = p.n;
+        name.textContent = pokemon.n;
         const badge = document.createElement('div');
         badge.style.fontSize = '11px';
         badge.style.fontWeight = '900';
-        badge.style.color = have ? '#20a56b' : '#6d7a8d';
-        badge.textContent = have ? 'FÅNGAD' : 'LÅST';
+        badge.style.color = visibleHave ? '#20a56b' : '#6d7a8d';
+        badge.textContent = visibleHave ? (isShinyIndex ? '✨ SHINY' : 'FÅNGAD') : 'LÅST';
         item.appendChild(num);
         item.appendChild(img);
         item.appendChild(name);
@@ -2271,14 +2478,25 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         grid.appendChild(item);
       });
 
-      const total = mons.length;
-      const caughtTotal = Object.keys(inventory).length + Object.keys(shinyInventory).length;
+      const total = entries.length;
+      const caughtTotal = entries.filter((pokemon) => {
+        const regular = Number(inventory[pokemon.id] || 0) > 0;
+        const shiny = Number(shinyInventory[pokemon.id] || 0) > 0;
+        return activeDexIndex === 'shiny' ? shiny : regular || shiny;
+      }).length;
+      const indexNames = {
+        normal: 'Vanligt index',
+        shiny: 'Shiny-index',
+        events: 'Event-index',
+        creators: 'Skapar-index',
+        christmas: 'Jul-index'
+      };
       $('indexStatus') && ($('indexStatus').innerHTML = `
-        <b>Totalt i listan:</b> ${total} Pokémon<br>
-        <b>Fångade:</b> ${caughtTotal} / ${total} (${Math.round((caughtTotal / total) * 100)}%)<br>
-        <b>Shiny:</b> ${Object.keys(shinyInventory).length}
+        <b>${indexNames[activeDexIndex]}:</b> ${caughtTotal} / ${total} samlade<br>
+        <b>Visas:</b> ${list.length} Pokémon · <b>Shiny totalt:</b> ${entries.filter((pokemon) => Number(shinyInventory[pokemon.id] || 0) > 0).length}
       `);
     }
+    window.refreshDexIndex = renderDex;
 
     function renderInventory() {
       const list = $('inventoryList');
@@ -2412,10 +2630,12 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
 
     function logoutUser() {
+      setAfkMode(false);
       currentUser = null;
       currentPassword = null;
       currentRole = 'player';
       adventClaims = {};
+      redeemedCodes = {};
       christmasQuestClaims = {};
       holidayMilestones = {};
       holidayClaimedYear = null;
@@ -2424,6 +2644,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
       achievementClaims = {};
+      $('promoCodeInput').value = '';
+      $('promoCodeStatus').textContent = '';
+      subject = 'math';
+      $('subjectSelect').value = subject;
+      updateModeText();
       gradeLevel = 'F';
       updateGradeDifficulty();
       $('loggedIn').classList.add('hidden');
@@ -2439,12 +2664,16 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     function resetGame() {
       if (!currentUser) return alert('Logga in först.');
       if (!confirm('Vill du verkligen återställa hela ditt spel?')) return;
+      setAfkMode(false);
       score = 0; level = 1; streak = 0; caught = 0; qCount = 0; coins = 0; money = 0; inventory = {}; shinyInventory = {}; playSeconds = 0;
       achievementClaims = {};
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
       gradeLevel = 'F';
+      subject = 'math';
+      $('subjectSelect').value = subject;
+      updateModeText();
       updateGradeDifficulty();
       saveProgress();
       updateStats();
@@ -2645,20 +2874,58 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderNewYearEpiloque();
     }
 
-    function claimAdventDoor(day) {
+    async function claimAdventDoor(day) {
       if (!currentUser) return alert('Logga in först.');
       const now = new Date();
       if (now.getMonth() !== 11 || day > now.getDate()) return;
       const key = `${now.getFullYear()}-${day}`;
-      if (adventClaims[key]) return;
+      if (adventClaims[key] || pendingAdventClaims.has(key)) return;
 
       const reward = ADVENT_REWARDS.find((item) => item.day === day);
       if (!reward) return;
+      pendingAdventClaims.add(key);
+      const button = $('adventGrid')?.querySelector(`[data-day="${day}"]`);
+      if (button) button.disabled = true;
+      const client = window.supabaseGameClient;
+      if (client && window.supabaseGameUserId) {
+        let result;
+        try {
+          result = await client.rpc('claim_christmas_advent_day', {
+            p_year: now.getFullYear(),
+            p_day: day
+          });
+        } catch (error) {
+          pendingAdventClaims.delete(key);
+          if (button) button.disabled = false;
+          $('adventStatus').textContent = 'Luckan kunde inte hämtas. Kontrollera anslutningen och försök igen.';
+          console.error('Julkalenderlucka kunde inte hämtas:', error);
+          return;
+        }
+        const { data, error } = result;
+        if (error || !data?.ok) {
+          pendingAdventClaims.delete(key);
+          if (button) button.disabled = false;
+          $('adventStatus').textContent = 'Luckan kunde inte hämtas. Kontrollera att christmas-trades.sql är uppdaterad och försök igen.';
+          console.error('Julkalenderlucka kunde inte hämtas:', error || data);
+          return;
+        }
+        if (!data.claimed) {
+          adventClaims[key] = true;
+          pendingAdventClaims.delete(key);
+          saveProgress();
+          renderAdventCalendar();
+          $('adventStatus').textContent = `Lucka ${day} var redan öppnad på det här kontot.`;
+          return;
+        }
+      }
+
       const coinReward = reward.coins;
       coins += coinReward;
       money += coinReward;
       adventClaims[key] = true;
-      const shinyReward = Math.random() < 0.05;
+      const baseShinyChance = Number.isFinite(Number(window.__pokemonShinyChance))
+        ? Number(window.__pokemonShinyChance) : 0.12;
+      const shinyReward = Math.random() < baseShinyChance;
       const targetInventory = shinyReward ? shinyInventory : inventory;
       targetInventory[reward.id] = (targetInventory[reward.id] || 0) + 1;
 
@@ -2673,6 +2940,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderChristmasQuests();
       saveProgress();
       renderAdventCalendar();
+      pendingAdventClaims.delete(key);
     }
 
     function getAdventLongestStreak(year) {
@@ -2698,10 +2966,67 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       });
     }
 
-    function claimSecretGift() {
+    async function claimSecretGift() {
       const year = new Date().getFullYear();
       const key = `${year}-25`;
-      if (!currentUser || adventClaims[key]) return;
+      if (!currentUser || adventClaims[key] || pendingAdventClaims.has(key)) return;
+      const now = new Date();
+      if (now.getMonth() !== 11 || now.getDate() < 24
+          || Array.from({ length: 24 }, (_, i) => adventClaims[`${year}-${i + 1}`]).some((claimed) => !claimed)) return;
+      pendingAdventClaims.add(key);
+      const button = $('secretGift')?.querySelector('button');
+      if (button) button.disabled = true;
+      const client = window.supabaseGameClient;
+      if (client && window.supabaseGameUserId) {
+        for (let day = 1; day <= 24; day += 1) {
+          let backfill;
+          try {
+            backfill = await client.rpc('claim_christmas_advent_day', { p_year: year, p_day: day });
+          } catch (error) {
+            pendingAdventClaims.delete(key);
+            if (button) button.disabled = false;
+            $('adventStatus').textContent = 'Kalenderhistoriken kunde inte synkas. Kontrollera anslutningen och försök igen.';
+            console.error('Julkalenderhistorik kunde inte synkas:', error);
+            return;
+          }
+          if (backfill.error || !backfill.data?.ok) {
+            pendingAdventClaims.delete(key);
+            if (button) button.disabled = false;
+            $('adventStatus').textContent = 'Kalenderhistoriken kunde inte synkas. Kontrollera att christmas-trades.sql är uppdaterad.';
+            console.error('Julkalenderhistorik kunde inte synkas:', backfill.error || backfill.data);
+            return;
+          }
+        }
+        let result;
+        try {
+          result = await client.rpc('claim_christmas_advent_day', {
+            p_year: year,
+            p_day: 25
+          });
+        } catch (error) {
+          pendingAdventClaims.delete(key);
+          if (button) button.disabled = false;
+          $('adventStatus').textContent = 'Hemliga luckan kunde inte hämtas. Kontrollera anslutningen och försök igen.';
+          console.error('Hemlig julgåva kunde inte hämtas:', error);
+          return;
+        }
+        const { data, error } = result;
+        if (error || !data?.ok) {
+          pendingAdventClaims.delete(key);
+          if (button) button.disabled = false;
+          $('adventStatus').textContent = 'Hemliga luckan kunde inte hämtas. Kontrollera att christmas-trades.sql är uppdaterad och försök igen.';
+          console.error('Hemlig julgåva kunde inte hämtas:', error || data);
+          return;
+        }
+        if (!data.claimed) {
+          adventClaims[key] = true;
+          pendingAdventClaims.delete(key);
+          saveProgress();
+          renderAdventCalendar();
+          $('adventStatus').textContent = 'Den hemliga luckan är redan öppnad på det här kontot.';
+          return;
+        }
+      }
       adventClaims[key] = true;
       inventory['frosty-mew'] = (inventory['frosty-mew'] || 0) + 1;
       coins += 2500;
@@ -2711,7 +3036,101 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       checkChristmasCollectionSets();
       saveProgress();
       renderAdventCalendar();
+      pendingAdventClaims.delete(key);
     }
+
+    const PROMO_CODE_REWARDS = {
+      MATTE2026: { pokemonId: '25', coins: 250, money: 250 },
+      STARTER2026: { pokemonId: '1', coins: 500, money: 500 },
+      SHINY2026: { pokemonId: '133', shiny: true, coins: 250, money: 250 },
+      EVENT2026: { pokemonId: '150', coins: 1000, money: 1000 },
+      JULGLANS2026: { pokemonId: 'santa-snorlax', coins: 750, money: 750 },
+      GOLDEN2026: { pokemonId: '385', coins: 1500, money: 1500 },
+      MEWTWO2026: { pokemonId: '150', coins: 2000, money: 2000 },
+      SNOW2026: { pokemonId: '471', coins: 500, money: 500 },
+      STAR2026: { pokemonId: '151', coins: 1500, money: 1500 },
+      CATCH2026: { pokemonId: '133', quantity: 2, coins: 300, money: 300 }
+    };
+
+    async function redeemPromoCode() {
+      if (!currentUser) {
+        $('promoCodeStatus').textContent = 'Logga in för att lösa in en kod.';
+        return;
+      }
+      const code = $('promoCodeInput').value.trim().toUpperCase();
+      if (!code) {
+        $('promoCodeStatus').textContent = 'Skriv in en kod först.';
+        return;
+      }
+      if (redeemedCodes[code]) {
+        $('promoCodeStatus').textContent = 'Den här koden är redan använd på kontot.';
+        return;
+      }
+      const button = $('redeemPromoCode');
+      button.disabled = true;
+      $('promoCodeStatus').textContent = 'Kontrollerar koden…';
+      const client = window.supabaseGameClient;
+      if (client && window.supabaseGameUserId) {
+        let result;
+        try {
+          result = await client.rpc('redeem_pokemon_promo_code', { p_code: code });
+        } catch (error) {
+          button.disabled = false;
+          $('promoCodeStatus').textContent = 'Koden kunde inte lösas in på grund av ett anslutningsfel. Försök igen.';
+          console.error('Kampanjkod kunde inte lösas in:', error);
+          return;
+        }
+        const { data, error } = result;
+        if (error || !data?.ok) {
+          button.disabled = false;
+          $('promoCodeStatus').textContent = data?.reason === 'already_redeemed'
+            ? 'Den här koden är redan använd på kontot.'
+            : error ? 'Koden kunde inte lösas in. Kontrollera att christmas-trades.sql är uppdaterad och försök igen.'
+              : 'Koden är ogiltig eller har redan använts.';
+          if (error) console.error('Kampanjkod kunde inte lösas in:', error);
+          return;
+        }
+        redeemedCodes[code] = true;
+        coins += Number(data.coins || 0);
+        money += Number(data.money || 0);
+        updateStats();
+        saveProgress();
+        try {
+          await window.refreshSupabasePokemonInventory?.();
+        } catch (error) {
+          console.error('Pokémonlagret kunde inte uppdateras efter kodinlösen:', error);
+          $('promoCodeStatus').textContent = 'Koden löstes in, men Pokémonlagret kunde inte uppdateras. Ladda om sidan för att synka.';
+          button.disabled = false;
+          return;
+        }
+        $('promoCodeStatus').textContent = `Koden ${code} löstes in! +${data.coins} coins, +${data.money} 💰 och ${data.quantity > 1 ? `${data.quantity} × ` : ''}${getPokemonMeta(data.pokemon_id).n}${data.is_shiny ? ' ✨ Shiny' : ''}.`;
+      } else {
+        const reward = PROMO_CODE_REWARDS[code];
+        if (!reward) {
+          button.disabled = false;
+          $('promoCodeStatus').textContent = 'Koden är ogiltig.';
+          return;
+        }
+        redeemedCodes[code] = true;
+        const quantity = reward.quantity || 1;
+        const targetInventory = reward.shiny ? shinyInventory : inventory;
+        targetInventory[reward.pokemonId] = (targetInventory[reward.pokemonId] || 0) + quantity;
+        coins += reward.coins;
+        money += reward.money;
+        updateStats();
+        renderDex();
+        renderInventory();
+        saveProgress();
+        $('promoCodeStatus').textContent = `Koden ${code} löstes in! +${reward.coins} coins, +${reward.money} 💰 och ${quantity > 1 ? `${quantity} × ` : ''}${getPokemonMeta(reward.pokemonId).n}${reward.shiny ? ' ✨ Shiny' : ''}.`;
+      }
+      $('promoCodeInput').value = '';
+      button.disabled = false;
+    }
+
+    $('redeemPromoCode')?.addEventListener('click', redeemPromoCode);
+    $('promoCodeInput')?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') redeemPromoCode();
+    });
 
     function checkChristmasCollectionSets() {
       if (!currentUser) return;
@@ -3007,6 +3426,14 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         pushEvent(`Svårighetsnivå ändrad till ${getDifficultyProfile().label}.`, 'info');
         makeQuestion();
       });
+      $('subjectSelect').addEventListener('change', () => {
+        subject = $('subjectSelect').value;
+        updateModeText();
+        saveProgress();
+        const subjectName = $('subjectSelect').selectedOptions[0].textContent;
+        pushEvent(`Ämne ändrat till ${subjectName}.`, 'info');
+        makeQuestion();
+      });
 
       $('createAccount').addEventListener('click', createAccount);
       $('loginAccount').addEventListener('click', async () => {
@@ -3018,9 +3445,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         loginUser(name, pass, saved.currentRole || 'player');
       });
       $('logout').addEventListener('click', logoutUser);
+      $('afkToggle').addEventListener('click', () => setAfkMode(!afkMode));
       $('resetAllData').addEventListener('click', resetGame);
       $('restart').addEventListener('click', makeQuestion);
       $('mode').addEventListener('click', () => {
+        if (subject !== 'math') return;
         const order = ['mixed', '+', '-', '×', '÷'];
         const index = order.indexOf(mode);
         mode = order[(index + 1) % order.length];
@@ -3070,9 +3499,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
             document.querySelectorAll('.leaderboard-tab').forEach(t => t.classList.toggle('active', t === tab));
             renderLeaderBoard();
           });
-        } else {
+        } else if (tab.closest('#dexTabs')) {
           tab.addEventListener('click', () => {
-            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+            activeDexIndex = tab.dataset.tab;
+            document.querySelectorAll('#dexTabs .tab').forEach(t => t.classList.toggle('active', t === tab));
             renderDex();
           });
         }

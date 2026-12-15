@@ -5,9 +5,16 @@ create table if not exists public.game_settings (
   setting_value numeric not null,
   updated_at timestamptz not null default now(),
   constraint game_settings_shiny_chance_range check (
-    setting_key <> 'shiny_chance' or (setting_value >= 12 and setting_value <= 100)
+    setting_key <> 'shiny_chance' or (setting_value >= 0 and setting_value <= 100)
   )
 );
+
+alter table public.game_settings
+  drop constraint if exists game_settings_shiny_chance_range;
+alter table public.game_settings
+  add constraint game_settings_shiny_chance_range check (
+    setting_key <> 'shiny_chance' or (setting_value >= 0 and setting_value <= 100)
+  );
 
 alter table public.game_settings enable row level security;
 grant select on public.game_settings to anon, authenticated;
