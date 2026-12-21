@@ -497,15 +497,29 @@
       }
     }
 
+    function claimRegionalTradeProgress(tradeId, receivedPokemonId) {
+      if (!authUser || !window.REGION_EVENTS?.length || typeof window.bumpRegionalTradeProgress !== 'function') return;
+      const id = String(tradeId);
+      const storageKey = 'pokemon-region-trade-claims:' + authUser.id;
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (error) { seen = []; }
+      if (!Array.isArray(seen) || seen.includes(id)) return;
+      const numericId = Number(receivedPokemonId);
+      const region = window.REGION_EVENTS.find((item) => Number.isFinite(numericId) && numericId >= item.min && numericId <= item.max);
+      if (!region) return;
+      seen.push(id);
+      try { localStorage.setItem(storageKey, JSON.stringify(seen.slice(-500))); } catch (error) { console.warn('Tradehistoriken kunde inte sparas lokalt:', error); }
+      window.bumpRegionalTradeProgress(region.key);
+    }
+
     async function loadTradeInbox() {
       if (!authUser) return;
       const host = byId('onlineTradeInbox');
       const outbox = byId('onlineTradeOutbox');
       if (!host || !outbox) return;
       const { data, error } = await client.from('christmas_trades')
-        .select('id, sender_name, offered_pokemon_id, offered_shiny, requested_pokemon_id, requested_shiny, created_at')
+        .select('id, sender_name, offered_pokemon_id, offered_shiny, requested_pokemon_id, requested_shiny, status, created_at')
         .eq('recipient_id', authUser.id)
-        .eq('status', 'pending')
         .order('created_at', { ascending: false })
         .limit(30);
       if (error) {
@@ -520,21 +534,29 @@
         const description = document.createElement('div');
         const offered = `${offer.offered_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.offered_pokemon_id) : offer.offered_pokemon_id}`;
         const requested = `${offer.requested_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.requested_pokemon_id) : offer.requested_pokemon_id}`;
-        description.textContent = `${offer.sender_name} erbjuder ${offered} mot ${requested}.`;
-        const accept = document.createElement('button');
-        accept.type = 'button';
-        accept.className = 'btn blue';
-        accept.textContent = 'Acceptera';
-        accept.addEventListener('click', () => { void respondToTrade(offer.id, 'accept'); });
-        const decline = document.createElement('button');
-        decline.type = 'button';
-        decline.className = 'btn secondary';
-        decline.textContent = 'Tacka nej';
-        decline.addEventListener('click', () => { void respondToTrade(offer.id, 'decline'); });
-        row.append(description, accept, decline);
+        const statusLabels = { pending: 'Väntar på ditt svar', accepted: 'Genomfört', declined: 'Avböjt', cancelled: 'Avbrutet' };
+        description.textContent = `${offer.sender_name}: du får ${offered}, du lämnar ${requested} · ${statusLabels[offer.status] || offer.status}.`;
+        row.appendChild(description);
+        if (offer.status === 'accepted') claimRegionalTradeProgress(offer.id, offer.offered_pokemon_id);
+        if (offer.status === 'pending') {
+          const accept = document.createElement('button');
+          accept.type = 'button';
+          accept.className = 'btn blue';
+          accept.textContent = 'Bekräfta och byt';
+          accept.addEventListener('click', () => {
+            const confirmed = window.confirm(`Bekräfta samma bytesförslag? Du får ${offered} och lämnar ${requested}.`);
+            if (confirmed) void respondToTrade(offer.id, 'accept', offer.offered_pokemon_id);
+          });
+          const decline = document.createElement('button');
+          decline.type = 'button';
+          decline.className = 'btn secondary';
+          decline.textContent = 'Tacka nej';
+          decline.addEventListener('click', () => { void respondToTrade(offer.id, 'decline'); });
+          row.append(accept, decline);
+        }
         host.appendChild(row);
       });
-      if (!data || !data.length) host.textContent = 'Inga inkomna bytesförslag.';
+      if (!data || !data.length) host.textContent = 'Ingen tradehistorik ännu.';
 
       const { data: sent, error: sentError } = await client.from('christmas_trades')
         .select('id, recipient_name, offered_pokemon_id, offered_shiny, requested_pokemon_id, requested_shiny, status, created_at')
@@ -553,7 +575,8 @@
         const offered = `${offer.offered_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.offered_pokemon_id) : offer.offered_pokemon_id}`;
         const requested = `${offer.requested_shiny ? '✨ Shiny ' : ''}${window.getPokemonName ? window.getPokemonName(offer.requested_pokemon_id) : offer.requested_pokemon_id}`;
         const label = document.createElement('span');
-        label.textContent = `Till ${offer.recipient_name}: ${offered} mot ${requested} · ${offer.status}`;
+        label.textContent = `Till ${offer.recipient_name}: du erbjuder ${offered}, du får ${requested} · ${offer.status}`;
+        if (offer.status === 'accepted') claimRegionalTradeProgress(offer.id, offer.requested_pokemon_id);
         row.appendChild(label);
         if (offer.status === 'pending') {
           const cancel = document.createElement('button');
@@ -568,7 +591,7 @@
       if (!sent || !sent.length) outbox.textContent = 'Du har inte skickat några bytesförslag.';
     }
 
-    async function respondToTrade(tradeId, action) {
+    async function respondToTrade(tradeId, action, receivedPokemonId = null) {
       const status = byId('onlineTradeStatus');
       if (!authUser) {
         if (status) status.textContent = 'Logga in för att hantera byten.';
@@ -585,6 +608,7 @@
         return;
       }
       if (action === 'accept' || action === 'cancel') await refreshPokemonInventory();
+      if (action === 'accept') claimRegionalTradeProgress(tradeId, receivedPokemonId);
       if (status) status.textContent = action === 'accept'
         ? 'Bytet genomfört!'
         : action === 'cancel' ? 'Bytesförslaget avbröts och Pokémonen återlämnades.' : 'Bytesförslaget avböjt.';
@@ -605,6 +629,9 @@
         if (status) status.textContent = 'Välj Pokémon att erbjuda, skriv mottagarens tränarnamn och välj en önskad Pokémon ur listan.';
         return;
       }
+      const offeredName = (window.getPokemonName ? window.getPokemonName(selected[0]) : selected[0]) + (selected[1] === '1' ? ' (Shiny)' : '');
+      const requestedName = (window.getPokemonName ? window.getPokemonName(requestedId) : requestedId) + (byId('onlineTradeWantShiny')?.checked ? ' (Shiny)' : '');
+      if (!window.confirm(`Skicka samma bytesförslag till ${recipient}? Du erbjuder ${offeredName} och vill få ${requestedName}. Pokémonen reserveras medan förslaget väntar.`)) return;
       if (!await syncPokemonInventoryNow()) return;
       const { data, error } = await client.rpc('send_christmas_trade', {
         p_recipient_username: recipient,
@@ -616,13 +643,6 @@
       if (error) {
         if (status) status.textContent = `Bytesförslaget skickades inte: ${error.message}`;
         return;
-      }
-      const tradeRegion = window.REGION_EVENTS?.find((region) => {
-        const numericId = Number(selected[0]);
-        return numericId >= region.min && numericId <= region.max;
-      });
-      if (tradeRegion && typeof window.bumpRegionalTradeProgress === 'function') {
-        window.bumpRegionalTradeProgress(tradeRegion.key);
       }
       try {
         await refreshPokemonInventory();
