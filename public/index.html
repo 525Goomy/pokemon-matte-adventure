@@ -2124,20 +2124,34 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           result = rand(2, difficultyLevel === 'hard' ? 20 : 12);
           a = b * result;
         }
-      } else if (grade <= 6 && (operation === '+' || operation === '-')) {
+      } else if (grade <= 6) {
         const maxTenths = grade === 5
           ? (difficultyLevel === 'easy' ? 100 : difficultyLevel === 'medium' ? 250 : 500)
           : (difficultyLevel === 'easy' ? 250 : difficultyLevel === 'medium' ? 1000 : 2000);
-        a = rand(10, maxTenths) / 10;
-        b = rand(1, maxTenths) / 10;
-        if (operation === '-' && b > a) [a, b] = [b, a];
-        result = operation === '+' ? a + b : a - b;
+        if (operation === '+' || operation === '-') {
+          a = rand(10, maxTenths) / 10;
+          b = rand(1, maxTenths) / 10;
+          if (operation === '-' && b > a) [a, b] = [b, a];
+          result = operation === '+' ? a + b : a - b;
+        } else if (operation === '×') {
+          const maxFactor = grade === 5
+            ? (difficultyLevel === 'easy' ? 6 : difficultyLevel === 'medium' ? 12 : 20)
+            : (difficultyLevel === 'easy' ? 8 : difficultyLevel === 'medium' ? 12 : 20);
+          a = rand(2, maxFactor);
+          b = rand(2, maxFactor);
+          result = a * b;
+        } else {
+          const maxDivisor = grade === 5
+            ? (difficultyLevel === 'easy' ? 6 : difficultyLevel === 'medium' ? 12 : 20)
+            : (difficultyLevel === 'easy' ? 8 : difficultyLevel === 'medium' ? 12 : 20);
+          b = rand(2, maxDivisor);
+          result = rand(2, maxDivisor);
+          a = b * result;
+        }
       } else {
-        const max = grade <= 6
-          ? (difficultyLevel === 'easy' ? 12 : difficultyLevel === 'medium' ? 20 : 30)
-          : grade <= 8
-            ? (difficultyLevel === 'easy' ? 20 : difficultyLevel === 'medium' ? 50 : 100)
-            : (difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 500);
+        const max = grade <= 8
+          ? (difficultyLevel === 'easy' ? 20 : difficultyLevel === 'medium' ? 50 : 100)
+          : (difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 500);
         if (operation === '+') {
           a = rand(-max, max);
           b = rand(-max, max);
