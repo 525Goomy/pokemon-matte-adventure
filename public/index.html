@@ -1779,6 +1779,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims,
         regionalUnlocks,
         gradeLevel,
+        afkMode: !!afkMode,
         currentRole,
         wins: 0,
         losses: 0
@@ -1852,6 +1853,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims = state.regionalEventClaims || {};
         regionalUnlocks = normalizeRegionalUnlocks(state.regionalUnlocks);
         gradeLevel = String(state.gradeLevel || 'F');
+        afkMode = !!state.afkMode;
         updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
@@ -1862,6 +1864,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           updateStats();
           renderInventory();
           renderLeaderBoard();
+          setAfkMode(afkMode);
           renderAdventCalendar();
           return true;
         }
@@ -2049,6 +2052,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         clearTimeout(afkAnswerTimer);
         afkAnswerTimer = null;
       }
+      if (currentUser) saveProgress();
     }
 
     function maybeTriggerEventReward() {
