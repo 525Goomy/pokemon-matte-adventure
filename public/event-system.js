@@ -721,6 +721,7 @@
     await loadLeaderboards();
     await renderEvents();
     window.renderEventAdminList?.();
+    window.dispatchEvent(new Event('game:events-updated'));
   }
 
   window.renderLiveGameEvents = renderEvents;
