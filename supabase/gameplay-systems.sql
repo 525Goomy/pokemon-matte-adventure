@@ -7,6 +7,19 @@ update public.game_events
 set event_data = event_data - 'shop_items'
 where event_data ? 'shop_items';
 
+-- Remove legacy event badge metadata; quests remain ordinary mission progress.
+update public.game_events event
+set event_data = jsonb_set(
+  event.event_data,
+  '{quests}',
+  coalesce((
+    select jsonb_agg(quest - 'badge')
+    from jsonb_array_elements(coalesce(event.event_data->'quests', '[]'::jsonb)) as quests(quest)
+  ), '[]'::jsonb),
+  false
+)
+where jsonb_typeof(event.event_data->'quests') = 'array';
+
 create table if not exists public.player_game_saves (
   user_id uuid primary key references auth.users(id) on delete cascade,
   save_data jsonb not null default '{}'::jsonb,
