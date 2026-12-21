@@ -181,6 +181,9 @@
     let syncedInventorySnapshot = { regular: {}, shiny: {} };
     let inventorySyncTimer = null;
     let inventorySyncPromise = null;
+    let gameSaveSyncTimer = null;
+    let gameSaveSyncPromise = null;
+    let gameSaveSyncAgain = false;
     let lastSurpriseTradeResult = '';
     let surpriseTradeQueueActive = false;
     const cloneInventory = (value) => Object.fromEntries(
@@ -274,6 +277,47 @@
     }
 
     window.syncPokemonInventoryNow = syncPokemonInventoryNow;
+
+    async function syncGameSaveNow() {
+      if (!authUser || !window.getPlayerSave) return false;
+      if (gameSaveSyncPromise) {
+        gameSaveSyncAgain = true;
+        return gameSaveSyncPromise;
+      }
+      gameSaveSyncPromise = (async () => {
+        let saved = false;
+        do {
+          gameSaveSyncAgain = false;
+          const save = window.getPlayerSave() || {};
+          const payload = JSON.parse(JSON.stringify(save));
+          delete payload.password;
+          payload.extensions = { ...(payload.extensions || {}), gameplay: window.getGameplayExtensions?.() || {} };
+          const { error } = await client.from('player_game_saves').upsert({
+            user_id: authUser.id,
+            save_data: payload,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (error) {
+            console.error('Speldata kunde inte sparas i molnet:', error);
+            return false;
+          }
+          saved = true;
+        } while (gameSaveSyncAgain && authUser);
+        return saved;
+      })().finally(() => { gameSaveSyncPromise = null; });
+      return gameSaveSyncPromise;
+    }
+
+    window.syncGameSaveNow = syncGameSaveNow;
+    window.scheduleGameSaveSync = function scheduleGameSaveSync() {
+      if (!authUser || window.__suppressPokemonInventorySync) return;
+      if (gameSaveSyncTimer) clearTimeout(gameSaveSyncTimer);
+      gameSaveSyncTimer = setTimeout(() => {
+        gameSaveSyncTimer = null;
+        void syncGameSaveNow();
+      }, 800);
+    };
+
     window.schedulePokemonInventorySync = function schedulePokemonInventorySync() {
       if (window.__suppressPokemonInventorySync || !authUser) return;
       if (!window.getPlayerSave) return;
@@ -614,13 +658,25 @@
       authUsername = profile && profile.username ? profile.username : normalizeUsername((byId('username') && byId('username').value) || '');
       window.supabaseGameUserId = user.id;
       window.__supabaseUserId = user.id;
+      window.__cloudPlayerSave = null;
+      const { data: cloudSaveRow, error: cloudSaveError } = await client
+        .from('player_game_saves')
+        .select('save_data')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (cloudSaveError) {
+        console.warn('Molnsparning kunde inte läsas. Lokalt kontospar används:', cloudSaveError.message);
+      } else {
+        window.__cloudPlayerSave = cloudSaveRow?.save_data || null;
+      }
       window.__suppressPokemonInventorySync = true;
       if (typeof window.loginUser === 'function') window.loginUser(authUsername, '', authRole);
       window.__suppressPokemonInventorySync = false;
       const tradeStatus = byId('onlineTradeStatus');
       try {
         await refreshPokemonInventory();
-        if (tradeStatus) tradeStatus.textContent = 'Ditt Pokémon-lager synkas säkert mellan dina enheter.';
+        await syncGameSaveNow();
+        if (tradeStatus) tradeStatus.textContent = 'Ditt Pokémon-lager och din speldata synkas säkert mellan dina enheter.';
         await loadTradeInbox();
         await refreshSurpriseTradeStatus();
       } catch (error) {
@@ -669,6 +725,8 @@
     });
 
     replaceButton('logout', async () => {
+      if (gameSaveSyncTimer) { clearTimeout(gameSaveSyncTimer); gameSaveSyncTimer = null; }
+      await syncGameSaveNow();
       await client.auth.signOut();
       authUser = null;
       authRole = 'player';
@@ -680,6 +738,7 @@
       surpriseTradeQueueActive = false;
       window.supabaseGameUserId = null;
       window.__supabaseUserId = null;
+      window.__cloudPlayerSave = null;
       const inbox = byId('onlineTradeInbox');
       if (inbox) inbox.textContent = 'Logga in för att se bytesförslag.';
       renderSurpriseTradeState(null);
