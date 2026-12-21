@@ -744,6 +744,8 @@
     });
 
     replaceButton('logout', async () => {
+      const afkToggle = byId('afkToggle');
+      if (afkToggle && afkToggle.getAttribute('aria-pressed') === 'true') afkToggle.click();
       if (gameSaveSyncTimer) { clearTimeout(gameSaveSyncTimer); gameSaveSyncTimer = null; }
       await syncGameSaveNow();
       await client.auth.signOut();
