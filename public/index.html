@@ -2016,7 +2016,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     function formatMathValue(value) {
       const rounded = Math.round(Number(value) * 100) / 100;
       if (Number.isInteger(rounded)) return String(rounded);
-      return rounded.toFixed(2).replace(/0+$/, '').replace(/\\.$/, '').replace('.', ',');
+      return rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
     }
 
     function makeNumericQuestion(questionText, result) {
@@ -2044,14 +2044,35 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return { qText: questionText, correct, choices: shuffle([...options]) };
     }
 
-    function makeArithmeticQuestion(grade, operation, scale) {
+    function makeArithmeticQuestion(grade, operation) {
       const factor = scale;
       let a;
       let b;
       let result;
       let labelOperation = operation;
 
-      if (grade <= 1) {
+      if (grade >= 10) {
+        const additionMax = difficultyLevel === 'easy' ? 1000 : difficultyLevel === 'medium' ? 5000 : 10000;
+        const multiplyMin = difficultyLevel === 'easy' ? 10 : difficultyLevel === 'medium' ? 25 : 50;
+        const multiplyMax = difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 99 : 150;
+        if (operation === '+') {
+          a = rand(1, additionMax);
+          b = rand(1, additionMax);
+          result = a + b;
+        } else if (operation === '-') {
+          a = rand(100, additionMax);
+          b = rand(1, a);
+          result = a - b;
+        } else if (operation === '×') {
+          a = rand(multiplyMin, multiplyMax);
+          b = rand(multiplyMin, multiplyMax);
+          result = a * b;
+        } else {
+          b = rand(25, difficultyLevel === 'hard' ? 150 : 99);
+          result = rand(2, difficultyLevel === 'hard' ? 150 : 99);
+          a = b * result;
+        }
+      } else if (grade <= 1) {
         const max = grade === 0
           ? (difficultyLevel === 'easy' ? 5 : difficultyLevel === 'medium' ? 10 : 20)
           : (difficultyLevel === 'easy' ? 10 : difficultyLevel === 'medium' ? 20 : 50);
@@ -2137,7 +2158,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         }
       }
 
-      return makeNumericQuestion(`${a} ${labelOperation} ${b} = ?`, result);
+      return makeNumericQuestion(`${formatMathValue(a)} ${labelOperation} ${formatMathValue(b)} = ?`, result);
     }
 
     function makeAdvancedGradeQuestion(grade) {
@@ -2235,7 +2256,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
     function makeGradeMathQuestion() {
       const grade = gradeLevel === 'F' ? 0 : gradeLevel === 'vuxen' ? 10 : Number(gradeLevel);
-      const scale = difficultyLevel === 'easy' ? 0.75 : difficultyLevel === 'hard' ? 1.4 : 1;
       const availableModes = getAvailableMathModes();
       if (!availableModes.includes(mode)) mode = 'mixed';
       if (mode === 'mixed' && grade >= 5 && grade <= 9 && Math.random() < (difficultyLevel === 'easy' ? 0.5 : 0.65)) {
