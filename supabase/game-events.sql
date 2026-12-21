@@ -234,24 +234,21 @@ set event_data = event.event_data || jsonb_build_object(
       'title', 'Fånga 5 eventmöten',
       'action', 'catch',
       'target', 5,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->0, '25'::jsonb),
-      'badge', event.label || ' Fångare'
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->0, '25'::jsonb)
     ),
     jsonb_build_object(
       'id', event.event_key || '-correct',
       'title', 'Svara rätt 10 gånger',
       'action', 'correct',
       'target', 10,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->1, event.event_data->'pokemon_ids'->0, '133'::jsonb),
-      'badge', event.label || ' Räknare'
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->1, event.event_data->'pokemon_ids'->0, '133'::jsonb)
     ),
     jsonb_build_object(
       'id', event.event_key || '-shiny',
       'title', 'Hitta 1 shiny-Pokémon',
       'action', 'shiny',
       'target', 1,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->2, event.event_data->'pokemon_ids'->0, '150'::jsonb),
-      'badge', event.label || ' Shinyjägare'
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->2, event.event_data->'pokemon_ids'->0, '150'::jsonb)
     )
   ) end,
   'currency_name', case when jsonb_typeof(event.event_data->'currency_name') = 'string'
@@ -456,7 +453,7 @@ begin
   insert into public.player_inventory_revisions (user_id)
   values (v_user_id) on conflict (user_id) do update
   set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
-  return jsonb_build_object('ok', true, 'pokemon_id', v_pokemon_id, 'badge', v_quest->>'badge');
+  return jsonb_build_object('ok', true, 'pokemon_id', v_pokemon_id);
 end;
 $$;
 
