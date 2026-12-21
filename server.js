@@ -339,6 +339,7 @@ app.get('*', (_req, res) => {
           window.renderEventCampaigns(document.getElementById('adminCampaignCards'), true);
           window.renderEventCampaigns(document.getElementById('eventCampaignCards'));
         }
+        window.dispatchEvent(new Event('game:events-updated'));
       }
 
       const campaignTextSignatures = new Map();
