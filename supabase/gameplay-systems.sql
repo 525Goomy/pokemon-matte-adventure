@@ -68,11 +68,16 @@ create table if not exists public.player_arcade_wallets (
 create table if not exists public.player_arcade_history (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  game_key text not null check (game_key in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter')),
+  game_key text not null,
   result_text text not null,
   reward integer not null check (reward >= 0),
   created_at timestamptz not null default now()
 );
+alter table public.player_arcade_history
+  drop constraint if exists player_arcade_history_game_key_check;
+alter table public.player_arcade_history
+  add constraint player_arcade_history_game_key_check
+  check (game_key in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter'));
 create index if not exists player_arcade_history_user_date_idx
   on public.player_arcade_history (user_id, created_at desc);
 
@@ -252,7 +257,7 @@ begin
       insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
       values (v_user_id, v_pokemon_id::text, v_is_shiny, 1)
       on conflict (user_id, pokemon_id, is_shiny)
-      do update set quantity = public.player_pokemon.quantity + 1;
+      do update set quantity = player_pokemon.quantity + 1;
       insert into public.player_inventory_revisions (user_id, is_initialized)
       values (v_user_id, true)
       on conflict (user_id) do update set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
