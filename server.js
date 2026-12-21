@@ -47,10 +47,9 @@ app.get('*', (_req, res) => {
       const freshState = (name, role) => ({
         username: name, password: null, score: 0, level: 1, streak: 0, caught: 0,
         qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed', subject: String(subject || 'math'),
-        inventory: {}, shinyInventory: {}, achievementClaims: {}, adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
+        inventory: {}, shinyInventory: {}, adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
         regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'], gradeLevel: String(gradeLevel || 'F'),
-        ownedSkins: ['classic-trainer'], equippedSkin: 'classic-trainer',
         currentRole: role || 'player', wins: 0, losses: 0
       });
       const originalSaveProgress = saveProgress;
@@ -63,6 +62,7 @@ app.get('*', (_req, res) => {
         try {
           const save = localStorage.getItem(STORAGE_KEY);
           if (save) localStorage.setItem(accountSaveKey(currentUser), save);
+          if (typeof window.scheduleGameSaveSync === 'function') window.scheduleGameSaveSync();
         } catch (error) { console.error('Kontosparning misslyckades:', error); }
       };
 
@@ -71,7 +71,9 @@ app.get('*', (_req, res) => {
         let saved = null;
         const userKey = accountSaveKey(name);
         try {
-          saved = JSON.parse(localStorage.getItem(userKey) || 'null');
+          const cloudSave = window.__cloudPlayerSave && String(window.__cloudPlayerSave.username || '').toLowerCase() === String(name || '').toLowerCase()
+            ? window.__cloudPlayerSave : null;
+          saved = cloudSave || JSON.parse(localStorage.getItem(userKey) || 'null');
           // Migrate old single-account saves only when the username matches;
           // never carry another trainer's old shared save into this account.
           if (!saved) {
@@ -89,15 +91,17 @@ app.get('*', (_req, res) => {
         // account's data, so stats/inventory from the previous trainer vanish.
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed'; subject = 'math';
-        inventory = {}; shinyInventory = {}; achievementClaims = {}; redeemedCodes = {};
+        inventory = {}; shinyInventory = {}; redeemedCodes = {};
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
         regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto'];
-        ownedSkins = ['classic-trainer']; equippedSkin = 'classic-trainer';
         if (typeof updateGradeDifficulty === 'function') updateGradeDifficulty();
         if (typeof loadProgress === 'function') loadProgress();
         originalLoginUser(name, pass, role);
+        const activeSave = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        window.dispatchEvent(new CustomEvent('game:account-ready', { detail: { userId: window.supabaseGameUserId || null, save: activeSave } }));
+        window.__cloudPlayerSave = null;
         if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
         if (typeof renderChristmasQuests === 'function') renderChristmasQuests();
         if (typeof renderGrinchStatus === 'function') renderGrinchStatus();
@@ -112,15 +116,14 @@ app.get('*', (_req, res) => {
         originalLogoutUser();
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
-        inventory = {}; shinyInventory = {}; achievementClaims = {};
+        inventory = {}; shinyInventory = {};
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
         regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto']; gradeLevel = 'F';
-        ownedSkins = ['classic-trainer']; equippedSkin = 'classic-trainer';
         if (typeof updateGradeDifficulty === 'function') updateGradeDifficulty();
-        if (typeof renderSkinShop === 'function') renderSkinShop();
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
+        window.dispatchEvent(new CustomEvent('game:account-logout'));
         renderInventory();
         renderDex();
         if (typeof renderAdventCalendar === 'function') renderAdventCalendar();
@@ -204,7 +207,7 @@ app.get('*', (_req, res) => {
       const eventsBox = document.createElement('div');
       eventsBox.id = 'eventsTabPanel';
       eventsBox.className = 'admin-box';
-      eventsBox.innerHTML = '<h3>🎉 Globala eventinställningar</h3><p>Starta eller pausa kampanjer för alla spelare och justera sannolikheten för eventfångst per Pokémon-rullning. Ändringar sparas i Supabase.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="0" max="100" step="1" value="12" style="width:100%"><small>Välj 0–100 %. Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small>';
+      eventsBox.innerHTML = '<h3>🎉 Globala eventinställningar</h3><p>Starta eller pausa kampanjer för alla spelare och justera sannolikheten för eventfångst per Pokémon-rullning. Ändringar sparas i Supabase.</p><div id="eventControls" class="list-block"></div><hr><label for="shinyBoost">✨ Shiny-chans: <strong id="shinyBoostValue">12%</strong></label><input id="shinyBoost" type="range" min="0" max="100" step="1" value="12" style="width:100%"><small>Välj 0–100 %. Standard är 12 %. Ändringen gäller alla spelare när den sparats.</small><hr><label for="afkMultiplier">⚡ AFK-hastighet: <strong id="afkMultiplierValue">2×</strong></label><input id="afkMultiplier" type="range" min="1" max="3" step="0.5" value="2" style="width:100%"><small>1×–3× snabbare automatisk frågecykel. Standard är 2×.</small>';
       panel.appendChild(eventsBox);
       const campaignBox = document.createElement('div');
       campaignBox.id = 'campaignsTabPanel';
@@ -486,7 +489,10 @@ app.get('*', (_req, res) => {
 
       const shinySlider = document.getElementById('shinyBoost');
       const shinyValue = document.getElementById('shinyBoostValue');
+      const afkSlider = document.getElementById('afkMultiplier');
+      const afkValue = document.getElementById('afkMultiplierValue');
       window.__pokemonShinyChance = 0.12;
+      window.__pokemonAfkMultiplier = 2;
       async function saveShinyBoost(value) {
         if (!isPrivileged()) return alert('Endast admin/owner får ändra shiny boost.');
         const client = window.supabaseGameClient;
@@ -509,6 +515,32 @@ app.get('*', (_req, res) => {
           window.__pokemonShinyChance = value / 100;
           shinySlider.value = String(value);
           shinyValue.textContent = value + '%';
+        }
+      }
+
+      async function saveAfkMultiplier(value) {
+        if (!isPrivileged()) return alert('Endast admin/owner får ändra AFK-hastigheten.');
+        const multiplier = Math.max(1, Math.min(3, Number(value) || 2));
+        const client = window.supabaseGameClient;
+        if (!client) return alert('Supabase är inte anslutet. AFK-hastigheten sparades inte.');
+        const { error } = await client.from('game_settings').upsert({ setting_key: 'afk_multiplier', setting_value: multiplier, updated_at: new Date().toISOString() }, { onConflict: 'setting_key' });
+        if (error) { console.error(error); alert('Kunde inte spara AFK-hastigheten. Kör supabase/gameplay-systems.sql.'); return; }
+        window.__pokemonAfkMultiplier = multiplier;
+        if (afkValue) afkValue.textContent = multiplier + '×';
+        pushEvent('AFK-hastigheten ändrades till ' + multiplier + '×.', 'good');
+      }
+      afkSlider.addEventListener('input', () => { if (afkValue) afkValue.textContent = afkSlider.value + '×'; });
+      afkSlider.addEventListener('change', () => { void saveAfkMultiplier(afkSlider.value); });
+      async function loadAfkMultiplier() {
+        const client = window.supabaseGameClient;
+        if (!client) return;
+        const { data, error } = await client.from('game_settings').select('setting_value').eq('setting_key', 'afk_multiplier').maybeSingle();
+        if (error) { console.error('AFK-hastigheten kunde inte läsas:', error.message); return; }
+        const value = Number(data?.setting_value);
+        if (Number.isFinite(value) && value >= 1 && value <= 3) {
+          window.__pokemonAfkMultiplier = value;
+          if (afkSlider) afkSlider.value = String(value);
+          if (afkValue) afkValue.textContent = value + '×';
         }
       }
 
@@ -571,7 +603,7 @@ app.get('*', (_req, res) => {
       let loaded = false;
       setInterval(() => {
         if (!window.supabaseGameClient) return;
-        if (!loaded) { loaded = true; void loadEvents(); void loadAnnouncement(); void loadShinyBoost(); void loadCampaignTexts(); }
+        if (!loaded) { loaded = true; void loadEvents(); void loadAnnouncement(); void loadShinyBoost(); void loadAfkMultiplier(); void loadCampaignTexts(); }
       }, 400);
       setInterval(() => { if (loaded) { void loadEvents(); void loadAnnouncement(); void loadCampaignTexts(); } }, 5000);
     })();
