@@ -1804,6 +1804,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderEventCampaigns($('adminCampaignCards'), true);
       renderRegionalEvents();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
     };
 
     function saveProgress() {
@@ -2226,6 +2227,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         void window.recordGameEventActions(eventActions);
       }
 
+      if (String(value) === String(answer)) window.dispatchEvent(new Event('game:inventory-updated'));
       updateStats();
       renderDex();
       renderInventory();
@@ -2500,6 +2502,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateStats();
       renderInventory();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
       pushEvent(`${getPokemonMeta(id).n} såldes för ${value} 💰.`, 'good');
     }
 
@@ -2720,14 +2723,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!obj[id] || obj[id] <= 0) return alert('Pokémonen finns inte i lagret längre.');
       obj[id] = Number(obj[id]) - 1;
       if (obj[id] <= 0) delete obj[id];
-      REGION_EVENTS.forEach((region) => {
-        const numericId = Number(id);
-        if (numericId >= region.min && numericId <= region.max) {
-          const progress = getRegionalProgress(region);
-          progress.trade = Math.min(3, Number(progress.trade || 0) + 1);
-          saveRegionalProgress(region, progress);
-        }
-      });
       const tradePool = mons.filter((pokemon) =>
         !pokemon.event && !pokemon.calendarOnly && String(pokemon.id) !== id
       );
@@ -2750,6 +2745,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderInventory();
       renderTradeOptions();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
     }
 
     function handleBattle() {
