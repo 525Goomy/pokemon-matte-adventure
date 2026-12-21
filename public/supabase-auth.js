@@ -310,8 +310,7 @@
 
     window.syncGameSaveNow = syncGameSaveNow;
     window.scheduleGameSaveSync = function scheduleGameSaveSync() {
-      if (!authUser || window.__suppressPokemonInventorySync) return;
-      if (gameSaveSyncTimer) clearTimeout(gameSaveSyncTimer);
+      if (!authUser || window.__suppressPokemonInventorySync || gameSaveSyncTimer) return;
       gameSaveSyncTimer = setTimeout(() => {
         gameSaveSyncTimer = null;
         void syncGameSaveNow();
