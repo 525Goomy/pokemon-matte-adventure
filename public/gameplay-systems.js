@@ -511,8 +511,16 @@
     extra = { story: { chapter: 0, page: 0, choices: {} }, sideQuests: {} };
     arcadeStatus = null;
     renderStory();
+    renderSideQuests();
     renderArcade();
     renderRegionalNpcTrades();
+  });
+
+  window.addEventListener('game:player-reset', () => {
+    extra = { story: { chapter: 0, page: 0, choices: {} }, sideQuests: {} };
+    saveLocal();
+    renderStory();
+    renderSideQuests();
   });
 
   renderStory();
