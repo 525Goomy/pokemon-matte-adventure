@@ -7,7 +7,9 @@
     { key: 'dice', title: 'Dice Roll', icon: '🎲', odds: '1 på 6 ger 15 PokéCoins, 2 på 6 ger 5, annars 0.' },
     { key: 'coinflip', title: 'Coin Flip', icon: '🪙', odds: '50 % chans på 4 PokéCoins, annars 0.' },
     { key: 'mystery-card', title: 'Mystery Card', icon: '🃏', odds: '10 % chans på 20 PokéCoins, 30 % chans på 5, annars 0.' },
-    { key: 'mystery-egg', title: 'Mystery Egg', icon: '🥚', odds: '5 % chans på 30 PokéCoins, 20 % chans på 8, annars 0.' }
+    { key: 'mystery-egg', title: 'Mystery Egg', icon: '🥚', odds: '5 % chans på 30 PokéCoins, 20 % chans på 8, annars 0.' },
+    { key: 'mystery-capsule', title: 'Mystery Capsule', icon: '🧪', odds: '2 % chans på 25 PokéCoins, 20 % chans på 6, annars 0.' },
+    { key: 'random-encounter', title: 'Random Encounter', icon: '✨', odds: 'Möt en slumpmässig Pokémon bland 1 025 arter. 1 % chans att den är shiny.' }
   ];
 
   const STORY = [
@@ -278,9 +280,18 @@
       return;
     }
     arcadeStatus = data.state;
+    let resultText = data.result_text + ' Du fick +' + data.reward + ' PokéCoins. Saldo: ' + data.state.balance + '.';
+    if (Number.isInteger(Number(data.pokemon_id)) && Number(data.pokemon_id) > 0) {
+      const pokemonName = window.getPokemonName ? window.getPokemonName(data.pokemon_id) : 'Pokémon #' + data.pokemon_id;
+      resultText = 'Du fick ' + (data.is_shiny ? '✨ Shiny ' : '') + pokemonName + '! ' + resultText;
+      if (typeof window.refreshSupabasePokemonInventory === 'function') {
+        try { await window.refreshSupabasePokemonInventory(); }
+        catch (refreshError) { console.error('Arkadens Pokémonbelöning kunde inte synkas:', refreshError); }
+      }
+    }
     const section = document.getElementById('freeArcadeSection');
     const status = section?.querySelector('#freeArcadeStatus');
-    if (status) status.textContent = data.result_text + ' Du fick +' + data.reward + ' PokéCoins. Saldo: ' + data.state.balance + '.';
+    if (status) status.textContent = resultText;
     renderArcade();
   }
 
