@@ -241,6 +241,7 @@
       return;
     }
     if (!window.confirm(`${trade.npc} erbjuder ${receivedName} i utbyte mot ${offeredName}. Bekräfta exakt detta byte?`)) return;
+    await window.syncGameSaveNow?.();
     const { data, error } = await database.rpc('perform_region_npc_trade', { p_offer_key: trade.key });
     if (error || !data?.ok) {
       console.error('NPC-traden misslyckades:', error || data);
@@ -248,14 +249,18 @@
       return;
     }
     if (typeof window.bumpRegionalTradeProgress === 'function') window.bumpRegionalTradeProgress(trade.region);
+    let syncFailed = false;
     try {
       await window.refreshSupabasePokemonInventory?.();
-      if (status) status.textContent = `Byte klart! Du lämnade ${offeredName} och fick ${receivedName}.`;
     } catch (syncError) {
+      syncFailed = true;
       console.error('NPC-bytet gick igenom men lagret kunde inte synkas:', syncError);
-      if (status) status.textContent = 'Bytet genomfördes, men Pokémonlagret kunde inte uppdateras. Ladda om sidan för att synka.';
     }
     renderRegionalNpcTrades();
+    const latestStatus = document.getElementById('regionalNpcTradeStatus');
+    if (latestStatus) latestStatus.textContent = syncFailed
+      ? 'Bytet genomfördes, men Pokémonlagret kunde inte uppdateras. Ladda om sidan för att synka.'
+      : `Byte klart! Du lämnade ${offeredName} och fick ${receivedName}.`;
   }
 
   function renderRegionalNpcTrades() {
@@ -456,6 +461,7 @@
     arcadeStatus = null;
     renderStory();
     renderArcade();
+    renderRegionalNpcTrades();
   });
 
   renderStory();
