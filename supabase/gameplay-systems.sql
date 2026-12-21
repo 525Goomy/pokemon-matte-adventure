@@ -1,5 +1,11 @@
--- Saved game state, safe global AFK setting, and free arcade rewards.
--- Run once in the Supabase SQL Editor. Re-running is safe.
+-- Saved game state, safe global AFK setting, free arcade rewards and shop removal.
+-- Run once in the Supabase SQL Editor after the existing game-events and trade migrations. Re-running is safe.
+
+-- Permanently disable the old event shop RPC and strip old shop data from events.
+drop function if exists public.purchase_game_event_reward(text, text);
+update public.game_events
+set event_data = event_data - 'shop_items'
+where event_data ? 'shop_items';
 
 create table if not exists public.player_game_saves (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -37,6 +43,20 @@ insert into public.game_settings (setting_key, setting_value)
 values ('afk_multiplier', 2)
 on conflict (setting_key) do nothing;
 
+create table if not exists public.player_pokemon (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pokemon_id text not null,
+  is_shiny boolean not null default false,
+  quantity integer not null check (quantity > 0),
+  primary key (user_id, pokemon_id, is_shiny)
+);
+
+create table if not exists public.player_inventory_revisions (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  revision bigint not null default 0,
+  is_initialized boolean not null default false
+);
+
 create table if not exists public.player_arcade_wallets (
   user_id uuid primary key references auth.users(id) on delete cascade,
   pokecoins integer not null default 0 check (pokecoins >= 0),
@@ -48,7 +68,7 @@ create table if not exists public.player_arcade_wallets (
 create table if not exists public.player_arcade_history (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  game_key text not null check (game_key in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg')),
+  game_key text not null check (game_key in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter')),
   result_text text not null,
   reward integer not null check (reward >= 0),
   created_at timestamptz not null default now()
@@ -136,6 +156,8 @@ declare
   v_wallet public.player_arcade_wallets%rowtype;
   v_roll double precision;
   v_face integer;
+  v_pokemon_id integer;
+  v_is_shiny boolean := false;
   v_reward integer := 0;
   v_result text := '';
   v_history jsonb;
@@ -143,7 +165,7 @@ begin
   if v_user_id is null then
     raise exception 'Du måste vara inloggad.';
   end if;
-  if p_game_key not in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg') then
+  if p_game_key not in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter') then
     raise exception 'Okänt gratisminispel.';
   end if;
 
@@ -216,6 +238,25 @@ begin
       else
         v_result := 'Mystery Egg: ägget var tomt.';
       end if;
+    when 'mystery-capsule' then
+      if v_roll < 0.02 then
+        v_reward := 25; v_result := 'Mystery Capsule: sällsynt kapselbonus!';
+      elsif v_roll < 0.22 then
+        v_reward := 6; v_result := 'Mystery Capsule: liten kapselbonus.';
+      else
+        v_result := 'Mystery Capsule: kapseln var tom.';
+      end if;
+    when 'random-encounter' then
+      v_pokemon_id := floor(random() * 1025)::integer + 1;
+      v_is_shiny := random() < 0.01;
+      insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
+      values (v_user_id, v_pokemon_id::text, v_is_shiny, 1)
+      on conflict (user_id, pokemon_id, is_shiny)
+      do update set quantity = public.player_pokemon.quantity + 1;
+      insert into public.player_inventory_revisions (user_id, is_initialized)
+      values (v_user_id, true)
+      on conflict (user_id) do update set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
+      v_result := 'Random Encounter: du hittade ' || case when v_is_shiny then 'en shiny ' else 'en ' end || 'Pokémon!';
   end case;
 
   update public.player_arcade_wallets
@@ -247,6 +288,8 @@ begin
     'ok', true,
     'result_text', v_result,
     'reward', v_reward,
+    'pokemon_id', v_pokemon_id,
+    'is_shiny', v_is_shiny,
     'state', jsonb_build_object(
       'balance', v_wallet.pokecoins,
       'plays_today', v_wallet.plays_today,
