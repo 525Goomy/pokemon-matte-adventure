@@ -5,6 +5,21 @@
     { key: 'sonic-fnf', label: 'Sonic FNF Event', description: 'Snabba rytmutmaningar och samlarbelöningar.', category: 'FNF', pokemon_ids: [25, 135, 26, 100, 101] },
     { key: 'indie-cross', label: 'Indie Cross Event', description: 'Utmaningar inspirerade av indiespel och unika eventföremål.', category: 'Special', pokemon_ids: [94, 133, 150, 282, 448] },
     { key: 'minecraft', label: 'Minecraft Event', description: 'Utforska, samla poäng och hitta Pokémon med sten- och grotttema.', category: 'Special', pokemon_ids: [74, 95, 76, 299, 476] },
+    { key: 'fortnite-battle-royale', label: 'Fortnite: Battle Royale Event', description: 'Hoppa in i arenan, samla Battle Stars, klara uppdrag och lås upp exklusiva Pokémon-belöningar.', category: 'Gaming', rate: 5, currency_name: 'Battle Stars', pokemon_ids: [25, 56, 94, 133, 150, 448, 487], xp_multiplier: 1.25, reward_multiplier: 1.25, community_goal: 5000,
+      quests: [
+        { id: 'fortnite-drop-zone', title: 'Drop Zone: fånga 10 Pokémon', action: 'catch', target: 10, reward_pokemon_id: 56, badge: 'Drop Zone' },
+        { id: 'fortnite-victory', title: 'Victory Royale: svara rätt 25 gånger', action: 'correct', target: 25, reward_pokemon_id: 25, badge: 'Victory Royale' },
+        { id: 'fortnite-arena', title: 'Arena: genomför 5 tränarstrider', action: 'battle', target: 5, reward_pokemon_id: 448, badge: 'Arena Champion' },
+        { id: 'fortnite-loot-hunt', title: 'Loot Hunt: hitta 2 shiny-Pokémon', action: 'shiny', target: 2, reward_pokemon_id: 150, badge: 'Legendary Loot' }
+      ],
+      shop_items: [
+        { id: 'fortnite-shop-mankey', pokemon_id: 56, cost: 50 },
+        { id: 'fortnite-shop-eevee', pokemon_id: 133, cost: 100 },
+        { id: 'fortnite-shop-gengar', pokemon_id: 94, cost: 175 },
+        { id: 'fortnite-shop-lucario', pokemon_id: 448, cost: 250 },
+        { id: 'fortnite-shop-giratina', pokemon_id: 487, cost: 400 }
+      ]
+    },
     { key: 'halloween', label: 'Halloween Event', description: 'Spöktema, kvällsuppdrag och kusliga Pokédex-belöningar.', category: 'Säsong', pokemon_ids: [92, 93, 94, 200, 442] },
     { key: 'christmas-event', label: 'Christmas Event', description: 'Vinteruppdrag, julklappar och Pokémon från Pokédexet.', category: 'Säsong', pokemon_ids: [25, 133, 225, 471, 582] },
     { key: 'easter', label: 'Easter Event', description: 'Äggjakt, vårutmaningar och samlarbelöningar.', category: 'Säsong', pokemon_ids: [172, 175, 113, 183, 440] },
@@ -265,10 +280,10 @@
     return {
       description: seed?.description || supplied.description || `${label}: samla eventpoäng och klara uppdrag.`,
       category: seed?.category || supplied.category || 'Special',
-      currency_name: 'Eventpoäng',
+      currency_name: seed?.currency_name || 'Eventpoäng',
       pokemon_ids: pokemonIds,
-      quests: defaultQuests,
-      shop_items: defaultShop,
+      quests: seed?.quests || defaultQuests,
+      shop_items: seed?.shop_items || defaultShop,
       xp_multiplier: 1,
       reward_multiplier: 1,
       ...(seed?.xp_multiplier ? { xp_multiplier: seed.xp_multiplier } : {}),
@@ -731,9 +746,10 @@
       const syntheticConfig = window.EVENT_CONFIG[seed.key] || {
         label: seed.label,
         active: false,
-        rate: 2,
+        rate: Number(seed.rate) || 2,
         rewards: []
       };
+      syntheticConfig.rate = Number(seed.rate) || syntheticConfig.rate || 2;
       syntheticConfig.label = seed.label;
       syntheticConfig.eventData = defaultEventData(seed.key, seed.label, {
         description: seed.description,
@@ -745,7 +761,7 @@
         event_key: seed.key,
         label: seed.label,
         active: false,
-        rate: 2,
+        rate: Number(seed.rate) || 2,
         starts_at: null,
         ends_at: null,
         event_data: syntheticConfig.eventData,
