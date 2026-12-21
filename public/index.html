@@ -105,6 +105,54 @@
     .difficulty-badge.medium { background: #fff4d6; color: #946700; }
     .difficulty-badge.hard { background: #ffe7e7; color: #b52e2e; }
     .difficulty-badge.impossible { background: #eadfff; color: #5d3bc2; }
+    .trainer-skin-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 10px;
+      font-weight: 900;
+    }
+    .trainer-skin-avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      border: 3px solid rgba(15, 23, 42, .12);
+      font-size: 30px;
+      box-shadow: 0 5px 14px rgba(15, 23, 42, .12);
+    }
+    .skin-shop-balance { font-weight: 900; margin: 10px 0; }
+    .skin-shop-status { min-height: 24px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .trainer-skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .trainer-skin-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--card, #fff);
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+    .trainer-skin-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto;
+      border-radius: 22px;
+      font-size: 42px;
+      border: 3px solid rgba(15, 23, 42, .12);
+    }
+    .trainer-skin-card strong, .trainer-skin-card small { text-align: center; }
+    .trainer-skin-card .btn { width: 100%; }
     .rarity {
       text-align: center;
       font-size: 15px;
@@ -723,6 +771,10 @@
 
       <div id="loggedIn" class="hidden">
         <div style="text-align:center;">
+          <div id="trainerSkinDisplay" class="trainer-skin-display">
+            <span id="trainerSkinIcon" class="trainer-skin-avatar" aria-hidden="true">🧢</span>
+            <span id="trainerSkinName">Tränaroriginal</span>
+          </div>
           <b>Inloggad som <span id="currentUser"></span></b>
           <div style="margin-top: 6px; color: var(--muted);">
             Roll: <span id="currentRole" style="font-weight: 900; color: var(--ink);">Spelare</span>
@@ -952,6 +1004,14 @@
         <div id="inventoryList" class="list-block"></div>
       </section>
     </div>
+
+    <section class="section" id="skinShopSection" data-tutorial-target="skin-shop">
+      <h2 style="margin-top:0;">👕 Tränarbutik</h2>
+      <p class="muted">Köp tränarskins med dina spelpengar. Skins sparas på ditt konto och kan bytas när du vill.</p>
+      <div id="skinShopBalance" class="skin-shop-balance">Logga in för att handla.</div>
+      <div id="skinShopStatus" class="skin-shop-status" role="status" aria-live="polite"></div>
+      <div id="skinShopList" class="trainer-skin-grid"></div>
+    </section>
 
     <div class="grid">
       <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
@@ -1596,6 +1656,19 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let regionalUnlocks = ['kanto'];
     let gradeLevel = 'F';
     let difficultyLevel = 'medium';
+    const TRAINER_SKINS = [
+      { id: 'classic-trainer', name: 'Tränaroriginal', icon: '🧢', price: 0, background: '#eaf2ff', foreground: '#1d4ed8', description: 'Den klassiska tränarstilen.' },
+      { id: 'speed-runner', name: 'Snabblöpare', icon: '🏃', price: 1500, background: '#dcfce7', foreground: '#166534', description: 'Redo att springa till nästa Pokémon.' },
+      { id: 'build-master', name: 'Byggmästare', icon: '🏗️', price: 3000, background: '#fef3c7', foreground: '#92400e', description: 'En kreativ stil för riktiga byggare.' },
+      { id: 'storm-rider', name: 'Stormjägare', icon: '⚡', price: 5000, background: '#ede9fe', foreground: '#5b21b6', description: 'Laddad för stormiga utmaningar.' },
+      { id: 'shadow-runner', name: 'Skugglöpare', icon: '🥷', price: 7000, background: '#1f2937', foreground: '#f9fafb', description: 'En mörk och mystisk tränarlook.' },
+      { id: 'banana-buddy', name: 'Bananvän', icon: '🍌', price: 8000, background: '#fef9c3', foreground: '#713f12', description: 'Gul, glad och lätt att känna igen.' },
+      { id: 'galaxy-guardian', name: 'Galaxivakt', icon: '🌌', price: 10000, background: '#312e81', foreground: '#f8fafc', description: 'En kosmisk stil från stjärnorna.' },
+      { id: 'gold-champion', name: 'Guldmästare', icon: '👑', price: 12000, background: '#fef3c7', foreground: '#78350f', description: 'Visa upp din mästarstil.' }
+    ];
+    const DEFAULT_TRAINER_SKIN = 'classic-trainer';
+    let ownedSkins = [DEFAULT_TRAINER_SKIN];
+    let equippedSkin = DEFAULT_TRAINER_SKIN;
     let currentPokemon = null;
     let answer = null;
     let afkMode = false;
@@ -1764,6 +1837,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const openedDoors = Array.from({ length: 24 }, (_, i) => adventClaims[`${calendarYear}-${i + 1}`]).filter(Boolean).length;
       $('badge').textContent = currentUser && openedDoors === 24 ? '🎄 Julmästare' : badge[Math.min(4, Math.floor(score / 120))];
       $('rankBadge').textContent = getRankBadge();
+      renderSkinShop();
     }
 
     function getRankBadge() {
@@ -1775,6 +1849,86 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (current === 2) return '🥉 #3';
       if (current >= 0) return `#${current + 1}`;
       return '—';
+    }
+
+    function getTrainerSkin(id = equippedSkin) {
+      return TRAINER_SKINS.find((skin) => skin.id === id) || TRAINER_SKINS[0];
+    }
+
+    function renderSkinShop() {
+      const host = $('skinShopList');
+      if (!host) return;
+      const activeSkin = getTrainerSkin();
+      const avatar = $('trainerSkinIcon');
+      const activeName = $('trainerSkinName');
+      const balance = $('skinShopBalance');
+      if (avatar) {
+        avatar.textContent = activeSkin.icon;
+        avatar.style.background = activeSkin.background;
+        avatar.style.color = activeSkin.foreground;
+      }
+      if (activeName) activeName.textContent = activeSkin.name;
+      if (balance) balance.textContent = currentUser ? `Dina pengar: ${money.toLocaleString('sv-SE')} 💰` : 'Logga in för att handla.';
+
+      if (!currentUser) {
+        host.innerHTML = '<div class="row-item"><strong>Logga in för att köpa och använda tränarskins.</strong></div>';
+        return;
+      }
+
+      host.innerHTML = TRAINER_SKINS.map((skin) => {
+        const owned = ownedSkins.includes(skin.id);
+        const equipped = equippedSkin === skin.id;
+        const action = equipped
+          ? '<button class="btn secondary" type="button" disabled>Utrustad</button>'
+          : owned
+            ? `<button class="btn blue" type="button" data-equip-skin="${skin.id}">Använd</button>`
+            : `<button class="btn gold" type="button" data-buy-skin="${skin.id}">Köp · ${skin.price.toLocaleString('sv-SE')} 💰</button>`;
+        return `
+          <article class="trainer-skin-card">
+            <div class="trainer-skin-preview" style="background:${skin.background};color:${skin.foreground};">${skin.icon}</div>
+            <strong>${skin.name}</strong>
+            <small>${skin.description}</small>
+            <small>${owned ? (equipped ? 'Används just nu' : 'Ägs redan') : `${skin.price.toLocaleString('sv-SE')} 💰`}</small>
+            ${action}
+          </article>
+        `;
+      }).join('');
+
+      host.querySelectorAll('[data-buy-skin]').forEach((button) => {
+        button.addEventListener('click', () => buyTrainerSkin(button.dataset.buySkin));
+      });
+      host.querySelectorAll('[data-equip-skin]').forEach((button) => {
+        button.addEventListener('click', () => equipTrainerSkin(button.dataset.equipSkin));
+      });
+    }
+
+    function buyTrainerSkin(skinId) {
+      if (!currentUser) {
+        $('skinShopStatus').textContent = 'Logga in först.';
+        return;
+      }
+      const skin = TRAINER_SKINS.find((item) => item.id === skinId);
+      if (!skin || ownedSkins.includes(skin.id)) return;
+      if (money < skin.price) {
+        $('skinShopStatus').textContent = `Du behöver ${(skin.price - money).toLocaleString('sv-SE')} 💰 till för ${skin.name}.`;
+        return;
+      }
+      money -= skin.price;
+      ownedSkins = [...new Set([...ownedSkins, skin.id])];
+      equippedSkin = skin.id;
+      $('skinShopStatus').textContent = `${skin.name} köpt och utrustad!`;
+      saveProgress();
+      pushEvent(`👕 Du köpte tränarskinet ${skin.name} för ${skin.price.toLocaleString('sv-SE')} 💰.`, 'good');
+    }
+
+    function equipTrainerSkin(skinId) {
+      if (!currentUser || !ownedSkins.includes(skinId)) return;
+      const skin = TRAINER_SKINS.find((item) => item.id === skinId);
+      if (!skin) return;
+      equippedSkin = skin.id;
+      $('skinShopStatus').textContent = `${skin.name} är nu utrustad.`;
+      saveProgress();
+      pushEvent(`👕 Du bytte till tränarskinet ${skin.name}.`, 'info');
     }
 
     function getAvailableMathModes() {
@@ -1835,6 +1989,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalUnlocks,
         gradeLevel,
         difficultyLevel,
+        ownedSkins: [...ownedSkins],
+        equippedSkin,
         currentRole,
         wins: 0,
         losses: 0
@@ -1907,6 +2063,14 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           ? String(state.gradeLevel)
           : 'F';
         difficultyLevel = ['easy', 'medium', 'hard'].includes(state.difficultyLevel) ? state.difficultyLevel : 'medium';
+        const validSkinIds = new Set(TRAINER_SKINS.map((skin) => skin.id));
+        ownedSkins = Array.isArray(state.ownedSkins)
+          ? [...new Set(state.ownedSkins.filter((id) => validSkinIds.has(id)))]
+          : [DEFAULT_TRAINER_SKIN];
+        if (!ownedSkins.includes(DEFAULT_TRAINER_SKIN)) ownedSkins.unshift(DEFAULT_TRAINER_SKIN);
+        equippedSkin = validSkinIds.has(state.equippedSkin) && ownedSkins.includes(state.equippedSkin)
+          ? state.equippedSkin
+          : DEFAULT_TRAINER_SKIN;
         updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
@@ -3017,6 +3181,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalUnlocks = ['kanto'];
       gradeLevel = 'F';
       subject = 'math';
+      ownedSkins = [DEFAULT_TRAINER_SKIN];
+      equippedSkin = DEFAULT_TRAINER_SKIN;
       $('subjectSelect').value = subject;
       updateModeText();
       updateGradeDifficulty();
@@ -3906,6 +4072,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     renderTradeOptions();
     renderLeaderBoard();
     updateGradeDifficulty();
+    renderSkinShop();
     makeQuestion();
     pushEvent('Välkommen till Pokémon Matteäventyr. Sälj, handla, slåss och bygg ditt mästerliga Pokédex.', 'info');
   </script>
