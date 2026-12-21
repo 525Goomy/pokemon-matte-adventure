@@ -56,6 +56,8 @@ create table if not exists public.player_inventory_revisions (
   revision bigint not null default 0,
   is_initialized boolean not null default false
 );
+alter table public.player_inventory_revisions
+  add column if not exists is_initialized boolean not null default false;
 
 create table if not exists public.player_arcade_wallets (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -170,7 +172,7 @@ begin
   if v_user_id is null then
     raise exception 'Du måste vara inloggad.';
   end if;
-  if p_game_key not in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter') then
+  if coalesce(p_game_key, '') not in ('wheel', 'dice', 'coinflip', 'mystery-card', 'mystery-egg', 'mystery-capsule', 'random-encounter') then
     raise exception 'Okänt gratisminispel.';
   end if;
 
