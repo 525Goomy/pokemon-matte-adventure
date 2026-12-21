@@ -778,9 +778,6 @@
         <button class="btn gold" id="afkToggle" type="button" aria-pressed="false">🌙 Starta AFK</button>
       </div>
       <div id="afkStatus" role="status" aria-live="polite" style="text-align:center;margin-top:8px;color:var(--muted);font-weight:700;"></div>
-      <div style="text-align:center; margin-top:12px;">
-        <b id="badge">🏅 Nybörjartränare</b>
-      </div>
     </section>
 
     <div class="event-box" style="margin-top: 16px;">
@@ -1716,10 +1713,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('caught').textContent = caught;
       $('money').textContent = `${money} 💰`;
       $('playtime').textContent = `${Math.floor(playSeconds / 60)}m`;
-      const badge = ['🏅 Nybörjartränare', '🥉 Matteutmanare', '🥈 Supertränare', '🥇 Pokémonmästare', '👑 Matte-KING'];
-      const calendarYear = new Date().getFullYear();
-      const openedDoors = Array.from({ length: 24 }, (_, i) => adventClaims[`${calendarYear}-${i + 1}`]).filter(Boolean).length;
-      $('badge').textContent = currentUser && openedDoors === 24 ? '🎄 Julmästare' : badge[Math.min(4, Math.floor(score / 120))];
       $('rankBadge').textContent = getRankBadge();
     }
 
