@@ -315,7 +315,7 @@
       gameSaveSyncTimer = setTimeout(() => {
         gameSaveSyncTimer = null;
         void syncGameSaveNow();
-      }, 800);
+      }, 5000);
     };
 
     window.schedulePokemonInventorySync = function schedulePokemonInventorySync() {
