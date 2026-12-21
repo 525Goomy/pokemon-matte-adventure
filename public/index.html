@@ -2032,7 +2032,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const correctButton = [...document.querySelectorAll('.ans')]
           .find((button) => button.textContent === expectedAnswer && !button.disabled);
         if (correctButton) checkAnswer(expectedAnswer, correctButton);
-      }, Math.max(150, Math.round(1200 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2))));
+      }, Math.max(150, Math.round(1200 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2)))));
     }
 
     function setAfkMode(enabled) {
