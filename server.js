@@ -50,6 +50,7 @@ app.get('*', (_req, res) => {
         inventory: {}, shinyInventory: {}, achievementClaims: {}, adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
         regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'], gradeLevel: String(gradeLevel || 'F'),
+        ownedSkins: ['classic-trainer'], equippedSkin: 'classic-trainer',
         currentRole: role || 'player', wins: 0, losses: 0
       });
       const originalSaveProgress = saveProgress;
@@ -93,6 +94,7 @@ app.get('*', (_req, res) => {
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
         regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto'];
+        ownedSkins = ['classic-trainer']; equippedSkin = 'classic-trainer';
         if (typeof updateGradeDifficulty === 'function') updateGradeDifficulty();
         if (typeof loadProgress === 'function') loadProgress();
         originalLoginUser(name, pass, role);
@@ -115,7 +117,9 @@ app.get('*', (_req, res) => {
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
         regionalEventProgress = {}; regionalEventClaims = {}; regionalUnlocks = ['kanto']; gradeLevel = 'F';
+        ownedSkins = ['classic-trainer']; equippedSkin = 'classic-trainer';
         if (typeof updateGradeDifficulty === 'function') updateGradeDifficulty();
+        if (typeof renderSkinShop === 'function') renderSkinShop();
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
         renderInventory();
         renderDex();
