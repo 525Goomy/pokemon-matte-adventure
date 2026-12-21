@@ -105,54 +105,6 @@
     .difficulty-badge.medium { background: #fff4d6; color: #946700; }
     .difficulty-badge.hard { background: #ffe7e7; color: #b52e2e; }
     .difficulty-badge.impossible { background: #eadfff; color: #5d3bc2; }
-    .trainer-skin-display {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin: 0 auto 10px;
-      font-weight: 900;
-    }
-    .trainer-skin-avatar {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
-      border: 3px solid rgba(15, 23, 42, .12);
-      font-size: 30px;
-      box-shadow: 0 5px 14px rgba(15, 23, 42, .12);
-    }
-    .skin-shop-balance { font-weight: 900; margin: 10px 0; }
-    .skin-shop-status { min-height: 24px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
-    .trainer-skin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-    }
-    .trainer-skin-card {
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      background: var(--card, #fff);
-      display: grid;
-      gap: 8px;
-      align-content: start;
-    }
-    .trainer-skin-preview {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 76px;
-      height: 76px;
-      margin: 0 auto;
-      border-radius: 22px;
-      font-size: 42px;
-      border: 3px solid rgba(15, 23, 42, .12);
-    }
-    .trainer-skin-card strong, .trainer-skin-card small { text-align: center; }
-    .trainer-skin-card .btn { width: 100%; }
     .rarity {
       text-align: center;
       font-size: 15px;
@@ -331,11 +283,6 @@
     .region-map-node strong { display: block; margin-bottom: 4px; }
     .region-event-card { background: linear-gradient(145deg, #f7fbff, #eef4ff); border: 1px solid #dce5fb; border-radius: 16px; padding: 14px; }
     .region-event-card h3 { margin: 0 0 6px; }
-    .achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; }
-    .achievement-card { border: 1px solid #e1e7f0; border-radius: 14px; padding: 12px; background: #fbfcff; }
-    .achievement-card.earned { border-color: #f0c64d; background: #fff9df; }
-    .achievement-card h3 { margin: 0 0 6px; font-size: 15px; }
-    .achievement-card p { margin: 4px 0; color: var(--muted); font-size: 13px; }
     .game-event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
     .game-event-card { border: 1px solid #dfe7f3; border-radius: 16px; padding: 14px; background: #fff; }
     .game-event-card.active { border-color: #42b883; background: #f0fff8; }
@@ -591,6 +538,12 @@
       filter: grayscale(1);
       opacity: .45;
     }
+    .dex-favorite { margin-top: 5px; border: 0; border-radius: 8px; padding: 4px 8px; background: #fff3cc; color: #825a00; font-size: 11px; font-weight: 900; }
+    .team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .team-slot { display: grid; gap: 5px; padding: 10px; border: 1px solid #dfeaf9; border-radius: 12px; background: #f8fbff; }
+    .team-slot select { width: 100%; }
+    @media (max-width: 700px) { .team-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 420px) { .team-grid { grid-template-columns: 1fr; } }
     .dexSearch {
       display: flex;
       gap: 8px;
@@ -711,7 +664,6 @@
       .campaign-grid { grid-template-columns: 1fr; }
       .region-event-grid { grid-template-columns: 1fr; }
       .region-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .achievement-grid { grid-template-columns: 1fr; }
       .game-event-grid { grid-template-columns: 1fr; }
       .dexGrid { grid-template-columns: repeat(3,1fr); }
       .answers { grid-template-columns: 1fr; }
@@ -771,10 +723,6 @@
 
       <div id="loggedIn" class="hidden">
         <div style="text-align:center;">
-          <div id="trainerSkinDisplay" class="trainer-skin-display">
-            <span id="trainerSkinIcon" class="trainer-skin-avatar" aria-hidden="true">🧢</span>
-            <span id="trainerSkinName">Tränaroriginal</span>
-          </div>
           <b>Inloggad som <span id="currentUser"></span></b>
           <div style="margin-top: 6px; color: var(--muted);">
             Roll: <span id="currentRole" style="font-weight: 900; color: var(--ink);">Spelare</span>
@@ -798,12 +746,6 @@
           <option value="8">Årskurs 8</option>
           <option value="9">Årskurs 9</option>
           <option value="vuxen">Vuxen</option>
-        </select>
-        <label for="difficultyLevel"><strong>Svårighet:</strong></label>
-        <select id="difficultyLevel" aria-label="Välj svårighetsgrad">
-          <option value="easy">Lätt</option>
-          <option value="medium" selected>Medel</option>
-          <option value="hard">Svår</option>
         </select>
         <label for="subjectSelect"><strong>Ämne:</strong></label>
         <select id="subjectSelect" aria-label="Välj skolämne">
@@ -896,13 +838,6 @@
       <div id="regionalEventGrid" class="region-event-grid"></div>
     </section>
 
-    <section class="section" id="achievementsSection">
-      <h2 style="margin-top:0;">🏆 Achievements</h2>
-      <p class="sub">Lås upp achievements genom att spela. Varje achievement ger en unik custom-Pokémon automatiskt!</p>
-      <strong id="achievementSummary">0 / 110 upplåsta</strong>
-      <div id="achievementGrid" class="achievement-grid"></div>
-    </section>
-
     <section class="story-box" style="margin-top:16px;">
       <h3>👹 Grinch-Gengar</h3>
       <p>Välj en Pokémon i Battle-menyn och utmana Grinch-Gengar. Vinnaren får en sällsynt julbelöning!</p>
@@ -927,6 +862,16 @@
           <button class="btn secondary" id="cancelSurpriseTrade" type="button" disabled>Avbryt sökning</button>
         </div>
         <div id="surpriseTradeStatus" role="status" aria-live="polite" style="margin-top:8px;font-weight:800;">Logga in för att köa till en Surprise Trade.</div>
+      </div>
+      <div class="account-row" id="regionTradeFilterRow" style="justify-content:flex-start;">
+        <label for="regionTradeFilter"><strong>Region för trade:</strong></label>
+        <select id="regionTradeFilter" aria-label="Filtrera Pokémon efter region">
+          <option value="all">Alla regioner</option>
+          <option value="kanto">Kanto</option><option value="johto">Johto</option><option value="hoenn">Hoenn</option>
+          <option value="sinnoh">Sinnoh</option><option value="unova">Unova</option><option value="kalos">Kalos</option>
+          <option value="alola">Alola</option><option value="galar">Galar</option><option value="paldea">Paldea</option>
+        </select>
+        <span id="regionTradePreview" class="muted">Välj en region för att filtrera dina bytesbara Pokémon.</span>
       </div>
       <div class="account-row" style="justify-content:flex-start;">
         <select id="onlineTradeGive" aria-label="Pokémon att erbjuda"></select>
@@ -986,6 +931,7 @@
           <button class="tab" data-tab="events">🎉 Event-index</button>
           <button class="tab" data-tab="creators">🧑‍🎨 Skapar-index</button>
           <button class="tab" data-tab="christmas">🎄 Jul-index</button>
+      <button class="tab" data-tab="favorites">⭐ Favoriter</button>
         </div>
         <div class="dexSearch">
           <input id="dexSearch" placeholder="Sök Pokémon…" />
@@ -1005,16 +951,16 @@
       </section>
     </div>
 
-    <section class="section" id="skinShopSection" data-tutorial-target="skin-shop">
-      <h2 style="margin-top:0;">👕 Tränarbutik</h2>
-      <p class="muted">Köp tränarskins med dina spelpengar. Skins sparas på ditt konto och kan bytas när du vill.</p>
-      <div id="skinShopBalance" class="skin-shop-balance">Logga in för att handla.</div>
-      <div id="skinShopStatus" class="skin-shop-status" role="status" aria-live="polite"></div>
-      <div id="skinShopList" class="trainer-skin-grid"></div>
+    <div class="grid">
+      <section class="section" id="pokemonTeamSection">
+      <h2 style="margin-top:0;">🧩 Ditt Pokémon-team</h2>
+      <p class="sub">Välj upp till sex Pokémon ur ditt lager. Teamet sparas på ditt konto.</p>
+      <div id="pokemonTeamGrid" class="team-grid"></div>
+      <h3>🗂️ Senaste fångster</h3>
+      <div id="captureHistoryList" class="list-block"></div>
     </section>
 
-    <div class="grid">
-      <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
+    <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
         <h2 style="margin-top:0;">🏆 Leaderboard</h2>
         <div class="tabs">
           <button class="tab leaderboard-tab active" data-board="money">Pengar</button>
@@ -1120,56 +1066,6 @@
       { id: 'king-king-king', n: 'King King King', event: 'rank', rarity: '👑 Rank Reward', value: 100000 },
       { id: 'pikachu-rank', n: 'Pikachu Rank', event: 'rank', rarity: '🥇 Rank Reward', value: 5000 }
     ];
-
-    const ACHIEVEMENT_REWARD_THEMES = ['Cowboy', 'Ninja', 'Pirate', 'Astronaut', 'Samurai', 'Frost', 'Shadow', 'Golden', 'Storm', 'Cosmic'];
-    const ACHIEVEMENT_POKEMON_NAMES = [
-      'Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander', 'Charmeleon', 'Charizard', 'Squirtle', 'Wartortle', 'Blastoise', 'Caterpie',
-      'Metapod', 'Butterfree', 'Weedle', 'Kakuna', 'Beedrill', 'Pidgey', 'Pidgeotto', 'Pidgeot', 'Rattata', 'Raticate',
-      'Spearow', 'Fearow', 'Ekans', 'Arbok', 'Pikachu', 'Raichu', 'Sandshrew', 'Sandslash', 'Nidoran♀', 'Nidorina',
-      'Nidoqueen', 'Nidoran♂', 'Nidorino', 'Nidoking', 'Clefairy', 'Clefable', 'Vulpix', 'Ninetales', 'Jigglypuff', 'Wigglytuff',
-      'Zubat', 'Golbat', 'Oddish', 'Gloom', 'Vileplume', 'Paras', 'Parasect', 'Venonat', 'Venomoth', 'Diglett',
-      'Dugtrio', 'Meowth', 'Persian', 'Psyduck', 'Golduck', 'Mankey', 'Primeape', 'Growlithe', 'Arcanine', 'Poliwag',
-      'Poliwhirl', 'Poliwrath', 'Abra', 'Kadabra', 'Alakazam', 'Machop', 'Machoke', 'Machamp', 'Bellsprout', 'Weepinbell',
-      'Victreebel', 'Tentacool', 'Tentacruel', 'Geodude', 'Graveler', 'Golem', 'Ponyta', 'Rapidash', 'Slowpoke', 'Slowbro',
-      'Magnemite', 'Magneton', 'Farfetchd', 'Doduo', 'Dodrio', 'Seel', 'Dewgong', 'Grimer', 'Muk', 'Shellder',
-      'Cloyster', 'Gastly', 'Haunter', 'Gengar', 'Snorlax', 'Onix', 'Drowzee', 'Hypno', 'Krabby', 'Kingler',
-      'Voltorb', 'Electrode', 'Exeggcute', 'Exeggutor', 'Cubone', 'Marowak', 'Hitmonlee', 'Hitmonchan', 'Lickitung', 'Koffing'
-    ];
-    const ACHIEVEMENT_CATEGORIES = [
-      { key: 'captures', name: 'Fångstresa', metric: 'captures', goals: [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500] },
-      { key: 'pokedex', name: 'Pokédexjägare', metric: 'pokedex', goals: [1, 10, 25, 50, 100, 151, 251, 386, 721, 1025] },
-      { key: 'shiny', name: 'Shiny-samlare', metric: 'shiny', goals: [1, 2, 5, 10, 25, 50, 100, 150, 250, 500] },
-      { key: 'score', name: 'Poängmästare', metric: 'score', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'levels', name: 'Nivåklättrare', metric: 'level', goals: [2, 3, 5, 10, 20, 30, 50, 75, 100, 200] },
-      { key: 'money', name: 'Pengasamlare', metric: 'money', goals: [100, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000, 5000000] },
-      { key: 'coins', name: 'Myntjägare', metric: 'coins', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'time', name: 'Tidsmästare', metric: 'time', goals: [5, 30, 60, 180, 360, 600, 1200, 2400, 5000, 10000] },
-      { key: 'streak', name: 'Svitspecialist', metric: 'streak', goals: [3, 5, 10, 15, 25, 50, 75, 100, 150, 250] },
-      { key: 'events', name: 'Eventjägare', metric: 'events', goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50] },
-      { key: 'questions', name: 'Mattehjälte', metric: 'questions', goals: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] }
-    ];
-    const ACHIEVEMENT_ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-    const ACHIEVEMENTS = ACHIEVEMENT_CATEGORIES.flatMap((category, categoryIndex) =>
-      category.goals.map((goal, index) => {
-        const tier = index + 1;
-        const pokemonName = ACHIEVEMENT_POKEMON_NAMES[(categoryIndex * 10) + index];
-        const reward = {
-          id: `achievement-${category.key}-${tier}`,
-          n: `${ACHIEVEMENT_REWARD_THEMES[index]} ${pokemonName}`,
-          rarity: '🏆 Achievement-belöning',
-          value: 5000 + tier * 500,
-          achievement: true
-        };
-        SPECIAL_MONSTERS.push(reward);
-        return {
-          id: `achievement-${category.key}-${tier}`,
-          title: `${category.name} ${ACHIEVEMENT_ROMAN_NUMERALS[index]}`,
-          category: category.key,
-          goal,
-          reward
-        };
-      })
-    );
 
     const ADVENT_REWARDS = [
       { day: 1, id: 'gingerbread-goomy', name: 'Pepparkaka-Goomy', value: 2800, coins: 150 },
@@ -1643,7 +1539,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let playSeconds = 0;
     let inventory = {};
     let shinyInventory = {};
-    let achievementClaims = {};
     let adventClaims = {};
     let redeemedCodes = {};
     const pendingAdventClaims = new Set();
@@ -1654,21 +1549,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let regionalEventProgress = {};
     let regionalEventClaims = {};
     let regionalUnlocks = ['kanto'];
+    let favouritePokemon = [];
+    let pokemonTeam = [];
+    let captureHistory = [];
     let gradeLevel = 'F';
-    let difficultyLevel = 'medium';
-    const TRAINER_SKINS = [
-      { id: 'classic-trainer', name: 'Tränaroriginal', icon: '🧢', price: 0, background: '#eaf2ff', foreground: '#1d4ed8', description: 'Den klassiska tränarstilen.' },
-      { id: 'speed-runner', name: 'Snabblöpare', icon: '🏃', price: 1500, background: '#dcfce7', foreground: '#166534', description: 'Redo att springa till nästa Pokémon.' },
-      { id: 'build-master', name: 'Byggmästare', icon: '🏗️', price: 3000, background: '#fef3c7', foreground: '#92400e', description: 'En kreativ stil för riktiga byggare.' },
-      { id: 'storm-rider', name: 'Stormjägare', icon: '⚡', price: 5000, background: '#ede9fe', foreground: '#5b21b6', description: 'Laddad för stormiga utmaningar.' },
-      { id: 'shadow-runner', name: 'Skugglöpare', icon: '🥷', price: 7000, background: '#1f2937', foreground: '#f9fafb', description: 'En mörk och mystisk tränarlook.' },
-      { id: 'banana-buddy', name: 'Bananvän', icon: '🍌', price: 8000, background: '#fef9c3', foreground: '#713f12', description: 'Gul, glad och lätt att känna igen.' },
-      { id: 'galaxy-guardian', name: 'Galaxivakt', icon: '🌌', price: 10000, background: '#312e81', foreground: '#f8fafc', description: 'En kosmisk stil från stjärnorna.' },
-      { id: 'gold-champion', name: 'Guldmästare', icon: '👑', price: 12000, background: '#fef3c7', foreground: '#78350f', description: 'Visa upp din mästarstil.' }
-    ];
-    const DEFAULT_TRAINER_SKIN = 'classic-trainer';
-    let ownedSkins = [DEFAULT_TRAINER_SKIN];
-    let equippedSkin = DEFAULT_TRAINER_SKIN;
     let currentPokemon = null;
     let answer = null;
     let afkMode = false;
@@ -1837,7 +1721,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const openedDoors = Array.from({ length: 24 }, (_, i) => adventClaims[`${calendarYear}-${i + 1}`]).filter(Boolean).length;
       $('badge').textContent = currentUser && openedDoors === 24 ? '🎄 Julmästare' : badge[Math.min(4, Math.floor(score / 120))];
       $('rankBadge').textContent = getRankBadge();
-      renderSkinShop();
     }
 
     function getRankBadge() {
@@ -1851,95 +1734,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return '—';
     }
 
-    function getTrainerSkin(id = equippedSkin) {
-      return TRAINER_SKINS.find((skin) => skin.id === id) || TRAINER_SKINS[0];
-    }
-
-    function renderSkinShop() {
-      const host = $('skinShopList');
-      if (!host) return;
-      const activeSkin = getTrainerSkin();
-      const avatar = $('trainerSkinIcon');
-      const activeName = $('trainerSkinName');
-      const balance = $('skinShopBalance');
-      if (avatar) {
-        avatar.textContent = activeSkin.icon;
-        avatar.style.background = activeSkin.background;
-        avatar.style.color = activeSkin.foreground;
-      }
-      if (activeName) activeName.textContent = activeSkin.name;
-      if (balance) balance.textContent = currentUser ? `Dina pengar: ${money.toLocaleString('sv-SE')} 💰` : 'Logga in för att handla.';
-
-      if (!currentUser) {
-        host.innerHTML = '<div class="row-item"><strong>Logga in för att köpa och använda tränarskins.</strong></div>';
-        return;
-      }
-
-      host.innerHTML = TRAINER_SKINS.map((skin) => {
-        const owned = ownedSkins.includes(skin.id);
-        const equipped = equippedSkin === skin.id;
-        const action = equipped
-          ? '<button class="btn secondary" type="button" disabled>Utrustad</button>'
-          : owned
-            ? `<button class="btn blue" type="button" data-equip-skin="${skin.id}">Använd</button>`
-            : `<button class="btn gold" type="button" data-buy-skin="${skin.id}">Köp · ${skin.price.toLocaleString('sv-SE')} 💰</button>`;
-        return `
-          <article class="trainer-skin-card">
-            <div class="trainer-skin-preview" style="background:${skin.background};color:${skin.foreground};">${skin.icon}</div>
-            <strong>${skin.name}</strong>
-            <small>${skin.description}</small>
-            <small>${owned ? (equipped ? 'Används just nu' : 'Ägs redan') : `${skin.price.toLocaleString('sv-SE')} 💰`}</small>
-            ${action}
-          </article>
-        `;
-      }).join('');
-
-      host.querySelectorAll('[data-buy-skin]').forEach((button) => {
-        button.addEventListener('click', () => buyTrainerSkin(button.dataset.buySkin));
-      });
-      host.querySelectorAll('[data-equip-skin]').forEach((button) => {
-        button.addEventListener('click', () => equipTrainerSkin(button.dataset.equipSkin));
-      });
-    }
-
-    function buyTrainerSkin(skinId) {
-      if (!currentUser) {
-        $('skinShopStatus').textContent = 'Logga in först.';
-        return;
-      }
-      const skin = TRAINER_SKINS.find((item) => item.id === skinId);
-      if (!skin || ownedSkins.includes(skin.id)) return;
-      if (money < skin.price) {
-        $('skinShopStatus').textContent = `Du behöver ${(skin.price - money).toLocaleString('sv-SE')} 💰 till för ${skin.name}.`;
-        return;
-      }
-      money -= skin.price;
-      ownedSkins = [...new Set([...ownedSkins, skin.id])];
-      equippedSkin = skin.id;
-      $('skinShopStatus').textContent = `${skin.name} köpt och utrustad!`;
-      saveProgress();
-      pushEvent(`👕 Du köpte tränarskinet ${skin.name} för ${skin.price.toLocaleString('sv-SE')} 💰.`, 'good');
-    }
-
-    function equipTrainerSkin(skinId) {
-      if (!currentUser || !ownedSkins.includes(skinId)) return;
-      const skin = TRAINER_SKINS.find((item) => item.id === skinId);
-      if (!skin) return;
-      equippedSkin = skin.id;
-      $('skinShopStatus').textContent = `${skin.name} är nu utrustad.`;
-      saveProgress();
-      pushEvent(`👕 Du bytte till tränarskinet ${skin.name}.`, 'info');
-    }
-
-    function getAvailableMathModes() {
-      const gradeNumber = gradeLevel === 'F' ? 0 : gradeLevel === 'vuxen' ? 10 : Number(gradeLevel);
-      return gradeNumber <= 1 ? ['mixed', '+', '-'] : ['mixed', '+', '-', '×', '÷'];
-    }
-
     function updateModeText() {
       const labels = { mixed: 'Blandat', '+': 'Addition', '-': 'Subtraktion', '×': 'Multiplikation', '÷': 'Division' };
-      const availableModes = getAvailableMathModes();
-      if (!availableModes.includes(mode)) mode = 'mixed';
       const modeButton = $('mode');
       modeButton.disabled = subject !== 'math';
       modeButton.textContent = subject === 'math'
@@ -1977,7 +1773,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         subject,
         inventory,
         shinyInventory,
-        achievementClaims,
+        favouritePokemon,
+        pokemonTeam,
+        captureHistory,
         adventClaims,
         redeemedCodes,
         christmasQuestClaims,
@@ -1988,9 +1786,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims,
         regionalUnlocks,
         gradeLevel,
-        difficultyLevel,
-        ownedSkins: [...ownedSkins],
-        equippedSkin,
         currentRole,
         wins: 0,
         losses: 0
@@ -2013,7 +1808,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
     function saveProgress() {
       if (!currentUser) return;
-      updateAchievementAwards();
       const save = getPlayerSave();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
       if (typeof window.schedulePokemonInventorySync === 'function') window.schedulePokemonInventorySync();
@@ -2021,6 +1815,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateStats();
       renderInventory();
       renderRegionalEvents();
+      renderPokemonTeam();
+      renderCaptureHistory();
     }
 
     function loadProgress() {
@@ -2049,7 +1845,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         $('subjectSelect').value = subject;
         inventory = state.inventory || {};
         shinyInventory = state.shinyInventory || {};
-        achievementClaims = state.achievementClaims && typeof state.achievementClaims === 'object' ? state.achievementClaims : {};
+        favouritePokemon = Array.isArray(state.favouritePokemon) ? [...new Set(state.favouritePokemon.map(String))] : [];
+        pokemonTeam = Array.isArray(state.pokemonTeam) ? state.pokemonTeam.slice(0, 6).map(String) : [];
+        captureHistory = Array.isArray(state.captureHistory) ? state.captureHistory.slice(-50) : [];
         adventClaims = state.adventClaims || {};
         redeemedCodes = state.redeemedCodes && typeof state.redeemedCodes === 'object' ? state.redeemedCodes : {};
         christmasQuestClaims = state.christmasQuestClaims || {};
@@ -2059,18 +1857,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventProgress = state.regionalEventProgress || {};
         regionalEventClaims = state.regionalEventClaims || {};
         regionalUnlocks = normalizeRegionalUnlocks(state.regionalUnlocks);
-        gradeLevel = ['F', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'vuxen'].includes(String(state.gradeLevel))
-          ? String(state.gradeLevel)
-          : 'F';
-        difficultyLevel = ['easy', 'medium', 'hard'].includes(state.difficultyLevel) ? state.difficultyLevel : 'medium';
-        const validSkinIds = new Set(TRAINER_SKINS.map((skin) => skin.id));
-        ownedSkins = Array.isArray(state.ownedSkins)
-          ? [...new Set(state.ownedSkins.filter((id) => validSkinIds.has(id)))]
-          : [DEFAULT_TRAINER_SKIN];
-        if (!ownedSkins.includes(DEFAULT_TRAINER_SKIN)) ownedSkins.unshift(DEFAULT_TRAINER_SKIN);
-        equippedSkin = validSkinIds.has(state.equippedSkin) && ownedSkins.includes(state.equippedSkin)
-          ? state.equippedSkin
-          : DEFAULT_TRAINER_SKIN;
+        gradeLevel = String(state.gradeLevel || 'F');
         updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
@@ -2082,8 +1869,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           renderInventory();
           renderLeaderBoard();
           renderAdventCalendar();
-          if (updateAchievementAwards()) saveProgress();
-          else renderAchievements();
           return true;
         }
       } catch (e) {}
@@ -2097,33 +1882,23 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
 
     function getDifficultyProfile() {
-      const gradeNames = {
-        F: 'Förskoleklass',
-        '1': 'Årskurs 1',
-        '2': 'Årskurs 2',
-        '3': 'Årskurs 3',
-        '4': 'Årskurs 4',
-        '5': 'Årskurs 5',
-        '6': 'Årskurs 6',
-        '7': 'Årskurs 7',
-        '8': 'Årskurs 8',
-        '9': 'Årskurs 9',
-        vuxen: 'Vuxen'
-      };
-      const difficultyNames = { easy: 'Lätt', medium: 'Medel', hard: 'Svår' };
-      const key = ['easy', 'medium', 'hard'].includes(difficultyLevel) ? difficultyLevel : 'medium';
-      return {
-        key,
-        label: `${gradeNames[gradeLevel] || 'Förskoleklass'} · ${difficultyNames[key]}`
-      };
+      if (gradeLevel === 'vuxen') {
+        return { key: 'impossible', label: 'Omöjlig – vuxen', additionMax: 10000, subtractMin: 100, subtractMax: 10000, multiplyMin: 25, multiplyMax: 99, divideMin: 25, divideMax: 99, quotientMax: 99 };
+      }
+      const gradeNumber = Number(gradeLevel);
+      if (gradeNumber >= 7) {
+        return { key: 'hard', label: 'Svårt – årskurs 7–9', additionMax: 1000, subtractMin: 100, subtractMax: 3000, multiplyMin: 12, multiplyMax: 25, divideMin: 12, divideMax: 30, quotientMax: 30 };
+      }
+      if (gradeNumber >= 4) {
+        return { key: 'medium', label: 'Medium – årskurs 4–6', additionMax: 100, subtractMin: 20, subtractMax: 200, multiplyMin: 2, multiplyMax: 12, divideMin: 2, divideMax: 12, quotientMax: 12 };
+      }
+      return { key: 'easy', label: 'Lätt – F till årskurs 3', additionMax: 20, subtractMin: 8, subtractMax: 40, multiplyMin: 2, multiplyMax: 5, divideMin: 2, divideMax: 5, quotientMax: 12 };
     }
 
     function updateGradeDifficulty() {
       const profile = getDifficultyProfile();
       const select = $('gradeLevel');
-      const difficultySelect = $('difficultyLevel');
       if (select) select.value = gradeLevel;
-      if (difficultySelect) difficultySelect.value = difficultyLevel;
       ['difficultySummary', 'difficultyBadge'].forEach((id) => {
         const badge = $(id);
         if (!badge) return;
@@ -2177,346 +1952,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       ]
     };
 
-    function formatMathValue(value) {
-      const rounded = Math.round(Number(value) * 100) / 100;
-      if (Number.isInteger(rounded)) return String(rounded);
-      return rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
-    }
-
-    function makeNumericQuestion(questionText, result) {
-      const rounded = Math.round(Number(result) * 100) / 100;
-      const correct = formatMathValue(rounded);
-      const step = Number.isInteger(rounded) ? 1 : 0.1;
-      const wrongValues = [
-        rounded + step,
-        rounded - step,
-        rounded + step * 2,
-        rounded - step * 2,
-        rounded + step * 3,
-        rounded - step * 3
-      ];
-      const options = new Set([correct]);
-      for (const value of wrongValues) {
-        if (options.size >= 4) break;
-        options.add(formatMathValue(value));
-      }
-      let extra = 4;
-      while (options.size < 4) {
-        options.add(formatMathValue(rounded + step * extra));
-        extra += 1;
-      }
-      return { qText: questionText, correct, choices: shuffle([...options]) };
-    }
-
-    function makeArithmeticQuestion(grade, operation) {
-      let a;
-      let b;
-      let result;
-      let labelOperation = operation;
-
-      if (grade >= 10) {
-        const additionMax = difficultyLevel === 'easy' ? 1000 : difficultyLevel === 'medium' ? 5000 : 10000;
-        const multiplyMin = difficultyLevel === 'easy' ? 10 : difficultyLevel === 'medium' ? 25 : 50;
-        const multiplyMax = difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 99 : 150;
-        if (operation === '+') {
-          a = rand(1, additionMax);
-          b = rand(1, additionMax);
-          result = a + b;
-        } else if (operation === '-') {
-          a = rand(100, additionMax);
-          b = rand(1, a);
-          result = a - b;
-        } else if (operation === '×') {
-          a = rand(multiplyMin, multiplyMax);
-          b = rand(multiplyMin, multiplyMax);
-          result = a * b;
-        } else {
-          b = rand(25, difficultyLevel === 'hard' ? 150 : 99);
-          result = rand(2, difficultyLevel === 'hard' ? 150 : 99);
-          a = b * result;
-        }
-      } else if (grade <= 1) {
-        const max = grade === 0
-          ? (difficultyLevel === 'easy' ? 5 : difficultyLevel === 'medium' ? 10 : 20)
-          : (difficultyLevel === 'easy' ? 10 : difficultyLevel === 'medium' ? 20 : 50);
-        if (operation === '+') {
-          a = rand(0, max);
-          b = rand(0, max);
-          result = a + b;
-        } else {
-          a = rand(0, max);
-          b = rand(0, a);
-          result = a - b;
-        }
-      } else if (grade === 2) {
-        if (operation === '+' || operation === '-') {
-          const max = difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 200;
-          a = rand(10, max);
-          b = rand(1, max);
-          if (operation === '-' && b > a) [a, b] = [b, a];
-          result = operation === '+' ? a + b : a - b;
-        } else {
-          const tables = difficultyLevel === 'hard' ? [2, 5, 10, 3, 4] : [2, 5, 10];
-          if (operation === '×') {
-            a = tables[rand(0, tables.length - 1)];
-            b = rand(1, difficultyLevel === 'hard' ? 12 : 10);
-            result = a * b;
-          } else {
-            b = tables[rand(0, tables.length - 1)];
-            result = rand(1, difficultyLevel === 'hard' ? 12 : 10);
-            a = b * result;
-          }
-        }
-      } else if (grade <= 4) {
-        const max = grade === 3
-          ? (difficultyLevel === 'easy' ? 100 : difficultyLevel === 'medium' ? 500 : 1000)
-          : (difficultyLevel === 'easy' ? 1000 : difficultyLevel === 'medium' ? 5000 : 10000);
-        if (operation === '+') {
-          a = rand(10, max);
-          b = rand(10, max);
-          result = a + b;
-        } else if (operation === '-') {
-          a = rand(10, max);
-          b = rand(1, a);
-          result = a - b;
-        } else if (operation === '×') {
-          a = rand(2, difficultyLevel === 'hard' ? 20 : 12);
-          b = rand(2, difficultyLevel === 'hard' ? 20 : 12);
-          result = a * b;
-        } else {
-          b = rand(2, difficultyLevel === 'hard' ? 20 : 12);
-          result = rand(2, difficultyLevel === 'hard' ? 20 : 12);
-          a = b * result;
-        }
-      } else if (grade <= 6) {
-        const maxTenths = grade === 5
-          ? (difficultyLevel === 'easy' ? 100 : difficultyLevel === 'medium' ? 250 : 500)
-          : (difficultyLevel === 'easy' ? 250 : difficultyLevel === 'medium' ? 1000 : 2000);
-        if (operation === '+' || operation === '-') {
-          a = rand(10, maxTenths) / 10;
-          b = rand(1, maxTenths) / 10;
-          if (operation === '-' && b > a) [a, b] = [b, a];
-          result = operation === '+' ? a + b : a - b;
-        } else if (operation === '×') {
-          const maxFactor = grade === 5
-            ? (difficultyLevel === 'easy' ? 6 : difficultyLevel === 'medium' ? 12 : 20)
-            : (difficultyLevel === 'easy' ? 8 : difficultyLevel === 'medium' ? 12 : 20);
-          a = rand(2, maxFactor);
-          b = rand(2, maxFactor);
-          result = a * b;
-        } else {
-          const maxDivisor = grade === 5
-            ? (difficultyLevel === 'easy' ? 6 : difficultyLevel === 'medium' ? 12 : 20)
-            : (difficultyLevel === 'easy' ? 8 : difficultyLevel === 'medium' ? 12 : 20);
-          b = rand(2, maxDivisor);
-          result = rand(2, maxDivisor);
-          a = b * result;
-        }
-      } else {
-        const max = grade <= 8
-          ? (difficultyLevel === 'easy' ? 20 : difficultyLevel === 'medium' ? 50 : 100)
-          : (difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 500);
-        if (operation === '+') {
-          a = rand(-max, max);
-          b = rand(-max, max);
-          result = a + b;
-        } else if (operation === '-') {
-          a = rand(-max, max);
-          b = rand(-max, max);
-          result = a - b;
-        } else if (operation === '×') {
-          a = rand(-Math.min(max, 12), Math.min(max, 12));
-          b = rand(-Math.min(max, 12), Math.min(max, 12));
-          result = a * b;
-        } else {
-          b = rand(2, Math.min(max, 12));
-          result = rand(-Math.min(max, 12), Math.min(max, 12));
-          a = b * result;
-        }
-      }
-
-      return makeNumericQuestion(`${formatMathValue(a)} ${labelOperation} ${formatMathValue(b)} = ?`, result);
-    }
-
-    function makeAdvancedGradeQuestion(grade) {
-      const hard = difficultyLevel === 'hard';
-      const easy = difficultyLevel === 'easy';
-
-      if (grade === 3) {
-        const topic = rand(1, 3);
-        if (topic === 1) {
-          const denominators = easy ? [2] : hard ? [2, 3, 4, 5] : [2, 4];
-          const denominator = denominators[rand(0, denominators.length - 1)];
-          const amount = denominator * rand(2, hard ? 20 : easy ? 6 : 12);
-          return makeNumericQuestion('Vad är 1/' + denominator + ' av ' + amount + '?', amount / denominator);
-        }
-        if (topic === 2) {
-          const length = rand(2, hard ? 20 : easy ? 6 : 12);
-          const width = rand(2, hard ? 15 : easy ? 5 : 10);
-          return makeNumericQuestion('En rektangel är ' + length + ' cm' + ' lång och ' + width + ' cm bred. Vad är omkretsen i cm?', 2 * (length + width));
-        }
-        const metres = rand(1, hard ? 15 : easy ? 3 : 8);
-        return makeNumericQuestion(metres + ' meter är hur många centimeter?', metres * 100);
-      }
-
-      if (grade === 4) {
-        const topic = rand(1, 4);
-        if (topic === 1) {
-          const denominator = easy ? 2 : hard ? [2, 4, 5][rand(0, 2)] : [2, 4][rand(0, 1)];
-          const numerator = denominator === 2 ? 1 : denominator === 4 ? 3 : 2;
-          const amount = denominator * rand(2, hard ? 20 : easy ? 6 : 12);
-          return makeNumericQuestion('Vad är ' + numerator + '/' + denominator + ' av ' + amount + '?', amount * numerator / denominator);
-        }
-        if (topic === 2) {
-          const length = rand(2, hard ? 30 : easy ? 8 : 16);
-          const width = rand(2, hard ? 20 : easy ? 6 : 12);
-          return makeNumericQuestion('En rektangel är ' + length + ' cm lång och ' + width + ' cm bred. Vad är arean i cm²?', length * width);
-        }
-        if (topic === 3) {
-          const metres = rand(1, hard ? 25 : easy ? 5 : 12);
-          return makeNumericQuestion(metres + ' meter är hur många centimeter?', metres * 100);
-        }
-        const pricePerItem = rand(5, hard ? 30 : easy ? 10 : 20) * 5;
-        const quantity = rand(2, hard ? 12 : easy ? 4 : 8);
-        return makeNumericQuestion(quantity + ' likadana Pokémonkort kostar ' + (pricePerItem * quantity) + ' kr. Vad kostar ett kort?', pricePerItem);
-      }
-
-      if (grade === 5) {
-        const topic = rand(1, 3);
-        if (topic === 1) {
-          const percentages = easy ? [10, 50] : hard ? [10, 15, 20, 25, 50] : [10, 20, 25, 50];
-          const percent = percentages[rand(0, percentages.length - 1)];
-          const amount = rand(4, hard ? 40 : easy ? 10 : 20) * 10;
-          return makeNumericQuestion('Vad är ' + percent + '% av ' + amount + '?', amount * percent / 100);
-        }
-        if (topic === 2) {
-          const maxSide = hard ? 18 : easy ? 6 : 12;
-          const width = rand(2, maxSide);
-          const height = rand(2, maxSide);
-          return makeNumericQuestion('En rektangel är ' + width + ' cm lång och ' + height + ' cm bred. Vad är arean?', width * height);
-        }
-        const denominators = easy ? [2] : hard ? [2, 4, 5] : [2, 4];
-        const denominator = denominators[rand(0, denominators.length - 1)];
-        const amount = denominator * rand(2, hard ? 20 : easy ? 6 : 12);
-        return makeNumericQuestion('Vad är 1/' + denominator + ' av ' + amount + '?', amount / denominator);
-      }
-
-      if (grade === 6) {
-        const topic = rand(1, 3);
-        if (topic === 1) {
-          const percentages = easy ? [10, 50] : hard ? [5, 10, 15, 20, 25, 40, 50] : [10, 20, 25, 50];
-          const percent = percentages[rand(0, percentages.length - 1)];
-          const amount = rand(4, hard ? 50 : easy ? 15 : 30) * 10;
-          return makeNumericQuestion('Vad är ' + percent + '% av ' + amount + '?', amount * percent / 100);
-        }
-        if (topic === 2) {
-          const max = hard ? 40 : easy ? 12 : 20;
-          const a = rand(2, max);
-          const b = rand(2, max);
-          return makeNumericQuestion(a + ' + (-' + b + ') = ?', a - b);
-        }
-        const batches = rand(2, hard ? 12 : easy ? 4 : 8);
-        const each = rand(2, hard ? 15 : easy ? 6 : 10);
-        return makeNumericQuestion('Ett recept behöver ' + each + ' dl mjöl till en sats. Hur mycket behövs till ' + batches + ' satser?', each * batches);
-      }
-
-      if (grade === 7) {
-        const topic = rand(1, 3);
-        if (topic === 1) {
-          const multiplier = hard ? rand(3, 8) : easy ? rand(2, 3) : rand(2, 5);
-          const solution = rand(2, hard ? 15 : easy ? 5 : 10);
-          const add = rand(2, hard ? 30 : easy ? 8 : 15);
-          return makeNumericQuestion(multiplier + 'x + ' + add + ' = ' + (multiplier * solution + add) + '. Vad är x?', solution);
-        }
-        if (topic === 2) {
-          const percentages = easy ? [10, 25] : hard ? [12, 15, 20, 25, 40] : [10, 20, 25, 50];
-          const percent = percentages[rand(0, percentages.length - 1)];
-          const amount = rand(4, hard ? 40 : easy ? 15 : 30) * 10;
-          return makeNumericQuestion('Vad är ' + percent + '% av ' + amount + '?', amount * percent / 100);
-        }
-        const a = rand(2, hard ? 50 : easy ? 10 : 20);
-        const b = rand(2, hard ? 50 : easy ? 10 : 20);
-        return makeNumericQuestion('Vilket tal ska stå i x om x - ' + a + ' = ' + b + '?', a + b);
-      }
-
-      if (grade === 8) {
-        const topic = rand(1, 4);
-        if (topic === 1) {
-          const multiplier = hard ? rand(3, 8) : easy ? rand(2, 3) : rand(2, 5);
-          const inside = rand(2, hard ? 12 : easy ? 5 : 8);
-          const add = rand(1, hard ? 8 : easy ? 3 : 5);
-          return makeNumericQuestion(multiplier + '(x + ' + add + ') = ' + (multiplier * (inside + add)) + '. Vad är x?', inside);
-        }
-        if (topic === 2) {
-          const triples = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17]];
-          const triple = triples[rand(0, hard ? 3 : easy ? 1 : 2)];
-          return makeNumericQuestion('En rätvinklig triangel har kateterna ' + triple[0] + ' cm och ' + triple[1] + ' cm. Hur lång är hypotenusan?', triple[2]);
-        }
-        if (topic === 3) {
-          const price = rand(5, hard ? 50 : easy ? 15 : 30) * 10;
-          const percentages = easy ? [10, 20] : hard ? [12, 15, 20, 25] : [10, 20, 25];
-          const percent = percentages[rand(0, percentages.length - 1)];
-          return makeNumericQuestion('En vara kostar ' + price + ' kr och får ' + percent + '% rabatt. Hur många kronor är rabatten?', price * percent / 100);
-        }
-        const base = rand(2, hard ? 8 : easy ? 4 : 6);
-        const exponent = rand(2, hard ? 4 : 3);
-        return makeNumericQuestion(base + ' upphöjt till ' + exponent + ' = ?', Math.pow(base, exponent));
-      }
-
-      const topic = rand(1, 7);
-      if (topic === 1) {
-        const multiplier = hard ? rand(3, 9) : easy ? rand(2, 4) : rand(2, 6);
-        const solution = rand(2, hard ? 20 : easy ? 7 : 12);
-        const subtract = rand(2, hard ? 30 : easy ? 10 : 15);
-        return makeNumericQuestion(multiplier + 'x - ' + subtract + ' = ' + (multiplier * solution - subtract) + '. Vad är x?', solution);
-      }
-      if (topic === 2) {
-        const a = rand(2, hard ? 8 : easy ? 4 : 5);
-        const b = rand(1, hard ? 15 : easy ? 5 : 8);
-        const x = rand(2, hard ? 10 : easy ? 4 : 6);
-        return makeNumericQuestion('Funktionen f(x) = ' + a + 'x + ' + b + '. Vad är f(' + x + ')?', a * x + b);
-      }
-      if (topic === 3) {
-        const triples = [[3, 4, 5], [5, 12, 13], [7, 24, 25], [8, 15, 17], [9, 12, 15]];
-        const triple = triples[rand(0, hard ? 4 : easy ? 1 : 2)];
-        return makeNumericQuestion('En rätvinklig triangel har kateterna ' + triple[0] + ' cm och ' + triple[1] + ' cm. Hur lång är hypotenusan?', triple[2]);
-      }
-      if (topic === 4) {
-        const percentages = easy ? [10, 20] : hard ? [5, 12, 15, 20, 25] : [10, 20, 25];
-        const percent = percentages[rand(0, percentages.length - 1)];
-        const original = rand(4, hard ? 50 : easy ? 15 : 30) * 10;
-        return makeNumericQuestion('En vara kostar ' + original + ' kr och får ' + percent + '% rabatt. Vad blir det nya priset?', original * (100 - percent) / 100);
-      }
-      if (topic === 5) {
-        const base = rand(2, hard ? 8 : easy ? 4 : 6);
-        const exponent = rand(2, hard ? 4 : 3);
-        return makeNumericQuestion(base + ' upphöjt till ' + exponent + ' = ?', Math.pow(base, exponent));
-      }
-      if (topic === 6) {
-        const squares = hard
-          ? [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225]
-          : easy ? [4, 9, 16, 25, 36] : [4, 9, 16, 25, 36, 49, 64, 81, 100];
-        const square = squares[rand(0, squares.length - 1)];
-        return makeNumericQuestion('Vad är kvadratroten ur ' + square + '?', Math.sqrt(square));
-      }
-      const center = rand(8, hard ? 50 : easy ? 15 : 30);
-      const values = [center - 3, center - 1, center + 1, center + 3];
-      return makeNumericQuestion('Vad är medelvärdet av ' + values.join(', ') + '?', center);
-    }
-
-    function makeGradeMathQuestion() {
-      const grade = gradeLevel === 'F' ? 0 : gradeLevel === 'vuxen' ? 10 : Number(gradeLevel);
-      const availableModes = getAvailableMathModes();
-      if (!availableModes.includes(mode)) mode = 'mixed';
-      if (mode === 'mixed' && grade >= 3 && grade <= 9 && Math.random() < (difficultyLevel === 'easy' ? 0.35 : 0.55)) {
-        return makeAdvancedGradeQuestion(grade);
-      }
-      const operation = mode === 'mixed'
-        ? availableModes[rand(1, availableModes.length - 1)]
-        : mode;
-      return makeArithmeticQuestion(grade, operation);
-    }
-
     function makeQuestion() {
       if (afkAnswerTimer !== null) {
         clearTimeout(afkAnswerTimer);
@@ -2530,10 +1965,33 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         correct = selected[1];
         choices = shuffle([correct, ...selected[2]]);
       } else {
-        const generated = makeGradeMathQuestion();
-        qText = generated.qText;
-        choices = generated.choices;
-        correct = generated.correct;
+        const ops = mode === 'mixed' ? ['+', '-', '×', '÷'] : [mode];
+        const op = ops[rand(0, ops.length - 1)];
+        const profile = getDifficultyProfile();
+        let a, b, res;
+
+        if (op === '+') {
+          a = rand(1, profile.additionMax);
+          b = rand(1, profile.additionMax);
+          res = a + b;
+        } else if (op === '-') {
+          a = rand(profile.subtractMin + 1, profile.subtractMax);
+          b = rand(1, a - 1);
+          res = a - b;
+        } else if (op === '×') {
+          a = rand(profile.multiplyMin, profile.multiplyMax);
+          b = rand(profile.multiplyMin, profile.multiplyMax);
+          res = a * b;
+        } else {
+          b = rand(profile.divideMin, profile.divideMax);
+          res = rand(2, profile.quotientMax);
+          a = b * res;
+        }
+
+        qText = `${a} ${op} ${b} = ?`;
+        const opts = [String(res), String(res + 1), String(Math.max(0, res - 1)), String(res + 2)];
+        choices = shuffle(opts);
+        correct = String(res);
       }
 
       answer = correct;
@@ -2574,7 +2032,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const correctButton = [...document.querySelectorAll('.ans')]
           .find((button) => button.textContent === expectedAnswer && !button.disabled);
         if (correctButton) checkAnswer(expectedAnswer, correctButton);
-      }, 1200);
+      }, Math.max(150, Math.round(1200 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2))));
     }
 
     function setAfkMode(enabled) {
@@ -2723,6 +2181,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
         const realPokemonId = currentPokemon.id;
         const realPokemonName = currentPokemon.name;
+        captureHistory = [...captureHistory, { id: String(realPokemonId), name: realPokemonName, shiny: !!currentPokemon.shiny, at: Date.now() }].slice(-50);
         const quantity = (inventory[realPokemonId] || 0) + (shinyInventory[realPokemonId] || 0) + 1;
 
         if (currentPokemon.shiny) {
@@ -2774,7 +2233,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       checkTopThreeReward();
       checkChristmasCollectionSets();
       renderChristmasQuests();
-      setTimeout(() => makeQuestion(), 700);
+      setTimeout(() => makeQuestion(), afkMode ? Math.max(150, Math.round(700 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2)))) : 700);
     }
 
     function checkTopThreeReward() {
@@ -2804,86 +2263,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return Number(inventory[id] || 0) > 0 || Number(shinyInventory[id] || 0) > 0;
     }
 
-    function getAchievementMetric(category) {
-      switch (category.metric) {
-        case 'captures':
-          return caught;
-        case 'pokedex':
-          return new Set([...Object.keys(inventory), ...Object.keys(shinyInventory)]
-            .filter((id) => /^\d+$/.test(id) && Number(id) >= 1 && Number(id) <= 1025)).size;
-        case 'shiny':
-          return new Set(Object.keys(shinyInventory)
-            .filter((id) => Number(shinyInventory[id]) > 0)).size;
-        case 'score':
-          return score;
-        case 'level':
-          return level;
-        case 'money':
-          return money;
-        case 'coins':
-          return coins;
-        case 'time':
-          return Math.floor(playSeconds / 60);
-        case 'streak':
-          return streak;
-        case 'events':
-          return SPECIAL_MONSTERS
-            .filter((monster) => monster.event && !monster.achievement)
-            .reduce((total, monster) => total + Number(inventory[monster.id] || 0) + Number(shinyInventory[monster.id] || 0), 0);
-        case 'questions':
-          return qCount;
-        default:
-          return 0;
-      }
-    }
-
-    function renderAchievements() {
-      const host = $('achievementGrid');
-      if (!host) return;
-      const earned = ACHIEVEMENTS.filter((achievement) => achievementClaims[achievement.id]).length;
-      const metrics = Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((category) => [category.key, getAchievementMetric(category)]));
-      const summary = $('achievementSummary');
-      if (summary) summary.textContent = `${earned} / ${ACHIEVEMENTS.length} upplåsta`;
-      host.replaceChildren();
-      ACHIEVEMENTS.forEach((achievement) => {
-        const category = ACHIEVEMENT_CATEGORIES.find((item) => item.key === achievement.category);
-        const current = metrics[category.key];
-        const unlocked = !!achievementClaims[achievement.id];
-        const card = document.createElement('article');
-        card.className = `achievement-card${unlocked ? ' earned' : ''}`;
-        const title = document.createElement('h3');
-        title.textContent = `${unlocked ? '🏆' : '🔒'} ${achievement.title}`;
-        const progress = document.createElement('p');
-        progress.textContent = `${Math.min(current, achievement.goal)} / ${achievement.goal} ${category.name.toLowerCase()}`;
-        const reward = document.createElement('p');
-        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
-        reward.textContent = `Belöning: ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}${unlocked ? ' – erhållen' : ''}`;
-        card.append(title, progress, reward);
-        host.appendChild(card);
-      });
-    }
-
-    let achievementMetricSignature = null;
-
-    function updateAchievementAwards() {
-      const metrics = Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((category) => [category.key, getAchievementMetric(category)]));
-      const signature = JSON.stringify([currentUser, metrics, achievementClaims]);
-      if (signature === achievementMetricSignature) return false;
-      achievementMetricSignature = signature;
-      let changed = false;
-      ACHIEVEMENTS.forEach((achievement) => {
-        if (achievementClaims[achievement.id]) return;
-        if (metrics[achievement.category] < achievement.goal) return;
-        achievementClaims[achievement.id] = true;
-        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
-        inventory[achievement.reward.id] = Number(inventory[achievement.reward.id] || 0) + rewardQuantity;
-        pushEvent(`🏆 ${achievement.title} upplåst! Du fick ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}.`, 'good');
-        changed = true;
-      });
-      renderAchievements();
-      return changed;
-    }
-
     function fillSpawnSuggestions() {
       const list = $('spawnSuggestions');
       if (!list) return;
@@ -2910,6 +2289,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
       );
       if (index === 'normal' || index === 'shiny') return standardMons;
+      if (index === 'favorites') return mons.filter((pokemon) => favouritePokemon.includes(String(pokemon.id)));
 
       const entries = new Map();
       const addPokemon = (pokemon) => {
@@ -2931,7 +2311,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         });
       } else if (index === 'events') {
         SPECIAL_MONSTERS.filter((pokemon) =>
-          pokemon.event && pokemon.event !== 'rank' && !pokemon.achievement
+          pokemon.event && pokemon.event !== 'rank'
           && !CREATOR_EVENT_KEYS.has(pokemon.event)
           && pokemon.event !== 'christmas'
         ).forEach(addPokemon);
@@ -2984,6 +2364,21 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         item.appendChild(img);
         item.appendChild(name);
         item.appendChild(badge);
+        const favourite = favouritePokemon.includes(String(pokemon.id));
+        const favouriteButton = document.createElement('button');
+        favouriteButton.type = 'button';
+        favouriteButton.className = 'dex-favorite';
+        favouriteButton.textContent = favourite ? '★ Favorit' : '☆ Favorit';
+        favouriteButton.setAttribute('aria-pressed', String(favourite));
+        favouriteButton.addEventListener('click', () => {
+          const key = String(pokemon.id);
+          favouritePokemon = favouritePokemon.includes(key)
+            ? favouritePokemon.filter((id) => id !== key)
+            : [...favouritePokemon, key];
+          saveProgress();
+          renderDex();
+        });
+        item.appendChild(favouriteButton);
         grid.appendChild(item);
       });
 
@@ -2998,7 +2393,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         shiny: 'Shiny-index',
         events: 'Event-index',
         creators: 'Skapar-index',
-        christmas: 'Jul-index'
+        christmas: 'Jul-index',
+      favorites: 'Favoriter'
       };
       $('indexStatus') && ($('indexStatus').innerHTML = `
         <b>${indexNames[activeDexIndex]}:</b> ${caughtTotal} / ${total} samlade<br>
@@ -3006,6 +2402,56 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       `);
     }
     window.refreshDexIndex = renderDex;
+
+    function renderPokemonTeam() {
+      const host = $('pokemonTeamGrid');
+      if (!host) return;
+      host.replaceChildren();
+      const owned = [
+        ...Object.entries(inventory).filter(([, count]) => Number(count) > 0).map(([id]) => ({ id, shiny: false })),
+        ...Object.entries(shinyInventory).filter(([, count]) => Number(count) > 0).map(([id]) => ({ id, shiny: true }))
+      ];
+      for (let slot = 0; slot < 6; slot += 1) {
+        const row = document.createElement('label');
+        row.className = 'team-slot';
+        const name = document.createElement('strong');
+        name.textContent = `Plats ${slot + 1}`;
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `Pokémon i lagplats ${slot + 1}`);
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = 'Tom plats';
+        select.appendChild(empty);
+        owned.forEach((entry) => {
+          const option = document.createElement('option');
+          option.value = `${entry.id}|${entry.shiny ? 1 : 0}`;
+          option.textContent = `${entry.shiny ? '✨ Shiny ' : ''}${getPokemonMeta(entry.id).n}`;
+          select.appendChild(option);
+        });
+        select.value = pokemonTeam[slot] || '';
+        select.addEventListener('change', () => {
+          pokemonTeam[slot] = select.value;
+          pokemonTeam = pokemonTeam.slice(0, 6);
+          saveProgress();
+        });
+        row.append(name, select);
+        host.appendChild(row);
+      }
+    }
+
+    function renderCaptureHistory() {
+      const host = $('captureHistoryList');
+      if (!host) return;
+      host.replaceChildren();
+      const recent = [...captureHistory].reverse().slice(0, 10);
+      if (!recent.length) { host.textContent = 'Inga fångster ännu.'; return; }
+      recent.forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.textContent = `${entry.shiny ? '✨ Shiny ' : ''}${entry.name} · ${new Date(entry.at).toLocaleString('sv-SE')}`;
+        host.appendChild(row);
+      });
+    }
 
     function renderInventory() {
       const list = $('inventoryList');
@@ -3152,7 +2598,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
-      achievementClaims = {};
       $('promoCodeInput').value = '';
       $('promoCodeStatus').textContent = '';
       subject = 'math';
@@ -3175,14 +2620,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!confirm('Vill du verkligen återställa hela ditt spel?')) return;
       setAfkMode(false);
       score = 0; level = 1; streak = 0; caught = 0; qCount = 0; coins = 0; money = 0; inventory = {}; shinyInventory = {}; playSeconds = 0;
-      achievementClaims = {};
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
       gradeLevel = 'F';
       subject = 'math';
-      ownedSkins = [DEFAULT_TRAINER_SKIN];
-      equippedSkin = DEFAULT_TRAINER_SKIN;
       $('subjectSelect').value = subject;
       updateModeText();
       updateGradeDifficulty();
@@ -3244,14 +2686,24 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const owned = Object.entries(inventory).filter(([key, count]) => Number(count) > 0);
       const shinyOwned = Object.entries(shinyInventory).filter(([key, count]) => Number(count) > 0);
       const allOwned = [...owned.map(([id, count]) => ({ id, count, shiny: false })), ...shinyOwned.map(([id, count]) => ({ id, count, shiny: true }))];
-      const options = allOwned.map(({ id, count, shiny }) => {
+      const makeOptions = (entries) => entries.map(({ id, count, shiny }) => {
         const name = getPokemonMeta(id).n;
         return `<option value="${id}|${shiny ? 1 : 0}">${shiny ? '✨ Shiny ' : ''}${name} x${count}</option>`;
       }).join('');
+      const options = makeOptions(allOwned);
       tradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
       battleSelect.innerHTML = options || '<option value="">Inga Pokémon</option>';
       const onlineTradeGive = $('onlineTradeGive');
-      if (onlineTradeGive) onlineTradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
+      const regionFilter = $('regionTradeFilter')?.value || 'all';
+      const selectedRegion = REGION_EVENTS.find((region) => region.key === regionFilter);
+      const regionalOwned = selectedRegion
+        ? allOwned.filter((entry) => Number(entry.id) >= selectedRegion.min && Number(entry.id) <= selectedRegion.max)
+        : allOwned;
+      if (onlineTradeGive) onlineTradeGive.innerHTML = makeOptions(regionalOwned) || '<option value="">Inga Pokémon i vald region</option>';
+      const regionInfo = $('regionTradePreview');
+      if (regionInfo) regionInfo.textContent = selectedRegion
+        ? `${selectedRegion.name}: ${regionalOwned.length} bytesbara Pokémon i ditt lager.`
+        : `Alla regioner: ${allOwned.length} bytesbara Pokémon i ditt lager.`;
       [tradeGive, battleSelect, onlineTradeGive].forEach((select, index) => {
         if (select && previousSelections[index] && [...select.options].some((option) => option.value === previousSelections[index])) {
           select.value = previousSelections[index];
@@ -3932,20 +3384,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       });
       $('gradeLevel').addEventListener('change', () => {
         gradeLevel = $('gradeLevel').value;
-        if (!getAvailableMathModes().includes(mode)) mode = 'mixed';
-        updateGradeDifficulty();
-        updateModeText();
-        saveProgress();
-        pushEvent(`Klass ändrad till ${getDifficultyProfile().label}.`, 'info');
-        makeQuestion();
-      });
-      $('difficultyLevel').addEventListener('change', () => {
-        difficultyLevel = ['easy', 'medium', 'hard'].includes($('difficultyLevel').value)
-          ? $('difficultyLevel').value
-          : 'medium';
         updateGradeDifficulty();
         saveProgress();
-        pushEvent(`Svårighetsgrad ändrad till ${getDifficultyProfile().label}.`, 'info');
+        pushEvent(`Svårighetsnivå ändrad till ${getDifficultyProfile().label}.`, 'info');
         makeQuestion();
       });
       $('subjectSelect').addEventListener('change', () => {
@@ -3972,7 +3413,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('restart').addEventListener('click', makeQuestion);
       $('mode').addEventListener('click', () => {
         if (subject !== 'math') return;
-        const order = getAvailableMathModes();
+        const order = ['mixed', '+', '-', '×', '÷'];
         const index = order.indexOf(mode);
         mode = order[(index + 1) % order.length];
         updateModeText();
@@ -4013,6 +3454,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         $('spawnResult').textContent = `${amount} ${shiny ? 'shiny ' : ''}${find.n} har spawnat till kontot ${currentUser}.`;
       });
       $('dexSearch').addEventListener('input', renderDex);
+      $('regionTradeFilter')?.addEventListener('change', renderTradeOptions);
       $('dexPageSize').addEventListener('change', renderDex);
       document.querySelectorAll('.tab').forEach(tab => {
         if (tab.classList.contains('leaderboard-tab')) {
@@ -4067,15 +3509,16 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     loadAllMons();
     loadProgress();
     renderEventCampaigns($('eventCampaignCards'));
-    renderAchievements();
     renderRegionalEvents();
     renderTradeOptions();
+    renderPokemonTeam();
+    renderCaptureHistory();
     renderLeaderBoard();
     updateGradeDifficulty();
-    renderSkinShop();
     makeQuestion();
     pushEvent('Välkommen till Pokémon Matteäventyr. Sälj, handla, slåss och bygg ditt mästerliga Pokédex.', 'info');
   </script>
   <script src="/event-system.js"></script>
+  <script src="/gameplay-systems.js"></script>
 </body>
 </html>
