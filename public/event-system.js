@@ -5,6 +5,14 @@
     { key: 'sonic-fnf', label: 'Sonic FNF Event', description: 'Snabba rytmutmaningar och samlarbelöningar.', category: 'FNF', pokemon_ids: [25, 135, 26, 100, 101] },
     { key: 'indie-cross', label: 'Indie Cross Event', description: 'Utmaningar inspirerade av indiespel och unika eventföremål.', category: 'Special', pokemon_ids: [94, 133, 150, 282, 448] },
     { key: 'minecraft', label: 'Minecraft Event', description: 'Utforska, samla poäng och hitta Pokémon med sten- och grotttema.', category: 'Special', pokemon_ids: [74, 95, 76, 299, 476] },
+    { key: 'fortnite-battle-royale', label: 'Fortnite: Battle Royale Event', description: 'Hoppa in i arenan, samla Battle Stars, klara uppdrag och lås upp exklusiva Pokémon-belöningar.', category: 'Gaming', rate: 5, currency_name: 'Battle Stars', pokemon_ids: [25, 56, 94, 133, 150, 448, 487], xp_multiplier: 1.25, reward_multiplier: 1.25, community_goal: 5000,
+      quests: [
+        { id: 'fortnite-drop-zone', title: 'Drop Zone: fånga 10 Pokémon', action: 'catch', target: 10, reward_pokemon_id: 56 },
+        { id: 'fortnite-victory', title: 'Victory Royale: svara rätt 25 gånger', action: 'correct', target: 25, reward_pokemon_id: 25 },
+        { id: 'fortnite-arena', title: 'Arena: genomför 5 tränarstrider', action: 'battle', target: 5, reward_pokemon_id: 448 },
+        { id: 'fortnite-loot-hunt', title: 'Loot Hunt: hitta 2 shiny-Pokémon', action: 'shiny', target: 2, reward_pokemon_id: 150 }
+      ],
+    },
     { key: 'halloween', label: 'Halloween Event', description: 'Spöktema, kvällsuppdrag och kusliga Pokédex-belöningar.', category: 'Säsong', pokemon_ids: [92, 93, 94, 200, 442] },
     { key: 'christmas-event', label: 'Christmas Event', description: 'Vinteruppdrag, julklappar och Pokémon från Pokédexet.', category: 'Säsong', pokemon_ids: [25, 133, 225, 471, 582] },
     { key: 'easter', label: 'Easter Event', description: 'Äggjakt, vårutmaningar och samlarbelöningar.', category: 'Säsong', pokemon_ids: [172, 175, 113, 183, 440] },
@@ -250,25 +258,18 @@
       action,
       target,
       reward_pokemon_id: pokemonId,
-      badge: `${label} ${id}`
     });
     const defaultQuests = [
       makeQuest('catch', 'Fånga 5 eventmöten', 'catch', 5, pokemonIds[0]),
       makeQuest('correct', 'Svara rätt 10 gånger', 'correct', 10, pokemonIds[Math.min(1, pokemonIds.length - 1)]),
       makeQuest('shiny', 'Hitta 1 shiny-Pokémon', 'shiny', 1, pokemonIds[Math.min(2, pokemonIds.length - 1)])
     ];
-    const defaultShop = pokemonIds.slice(0, 3).map((pokemonId, index) => ({
-      id: `${key}-shop-${pokemonId}`,
-      pokemon_id: pokemonId,
-      cost: (index + 1) * 10
-    }));
     return {
       description: seed?.description || supplied.description || `${label}: samla eventpoäng och klara uppdrag.`,
       category: seed?.category || supplied.category || 'Special',
-      currency_name: 'Eventpoäng',
+      currency_name: seed?.currency_name || 'Eventpoäng',
       pokemon_ids: pokemonIds,
-      quests: defaultQuests,
-      shop_items: defaultShop,
+      quests: seed?.quests || defaultQuests,
       xp_multiplier: 1,
       reward_multiplier: 1,
       ...(seed?.xp_multiplier ? { xp_multiplier: seed.xp_multiplier } : {}),
@@ -411,26 +412,6 @@
     await renderEvents();
   }
 
-  async function buyShopItem(eventRow, item) {
-    const database = client();
-    if (!database || !window.supabaseGameUserId) {
-      if (statusHost) statusHost.textContent = 'Logga in och anslut Supabase för att handla.';
-      return;
-    }
-    const { data, error } = await database.rpc('purchase_game_event_reward', {
-      p_event_key: eventRow.event_key,
-      p_item_id: item.id
-    });
-    if (error || !data?.ok) {
-      console.error('Eventbutiken kunde inte genomföra köpet:', error || data);
-      if (statusHost) statusHost.textContent = `Köpet misslyckades: ${error?.message || data?.reason || 'okänt fel'}.`;
-      return;
-    }
-    await refreshInventoryAfterReward();
-    await loadProgress();
-    await renderEvents();
-  }
-
   function renderQuests(card, row, config) {
     const data = config.eventData;
     const progress = currentProgress(row.event_key);
@@ -444,7 +425,7 @@
       item.className = 'event-quest';
       const description = document.createElement('span');
       const rewardName = window.getPokemonName ? window.getPokemonName(quest.reward_pokemon_id) : `Pokémon #${quest.reward_pokemon_id}`;
-      description.textContent = `${quest.title} (${Math.min(actionCount, quest.target)}/${quest.target}) — ${claimed ? '✓ ' : ''}${rewardName}${quest.badge ? ` · Märke: ${quest.badge}` : ''}`;
+      description.textContent = `${quest.title} (${Math.min(actionCount, quest.target)}/${quest.target}) — ${claimed ? '✓ ' : ''}${rewardName}`;
       item.appendChild(description);
       const button = document.createElement('button');
       button.type = 'button';
@@ -454,28 +435,6 @@
       button.addEventListener('click', () => { void claimQuest(row, quest); });
       item.appendChild(button);
       card.appendChild(item);
-    });
-  }
-
-  function renderShop(card, row, config) {
-    const heading = document.createElement('h4');
-    heading.textContent = 'Eventbutik';
-    card.appendChild(heading);
-    const points = currentProgress(row.event_key).points;
-    (config.eventData.shop_items || []).forEach((item) => {
-      const name = window.getPokemonName ? window.getPokemonName(item.pokemon_id) : `Pokémon #${item.pokemon_id}`;
-      const rowNode = document.createElement('div');
-      rowNode.className = 'event-shop-item';
-      const label = document.createElement('span');
-      label.textContent = `${name} — ${item.cost} ${config.eventData.currency_name || 'Eventpoäng'}`;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn blue';
-      button.textContent = 'Köp';
-      button.disabled = points < Number(item.cost) || !window.supabaseGameUserId;
-      button.addEventListener('click', () => { void buyShopItem(row, item); });
-      rowNode.append(label, button);
-      card.appendChild(rowNode);
     });
   }
 
@@ -629,7 +588,6 @@
           card.appendChild(dailyStatus);
         }
         renderQuests(card, row, config);
-        renderShop(card, row, config);
         renderLeaderboard(card, row);
         if (Number(config.eventData.community_goal) > 0) {
           const shared = document.createElement('p');
@@ -731,9 +689,10 @@
       const syntheticConfig = window.EVENT_CONFIG[seed.key] || {
         label: seed.label,
         active: false,
-        rate: 2,
+        rate: Number(seed.rate) || 2,
         rewards: []
       };
+      syntheticConfig.rate = Number(seed.rate) || syntheticConfig.rate || 2;
       syntheticConfig.label = seed.label;
       syntheticConfig.eventData = defaultEventData(seed.key, seed.label, {
         description: seed.description,
@@ -745,7 +704,7 @@
         event_key: seed.key,
         label: seed.label,
         active: false,
-        rate: 2,
+        rate: Number(seed.rate) || 2,
         starts_at: null,
         ends_at: null,
         event_data: syntheticConfig.eventData,
@@ -761,6 +720,7 @@
     await loadLeaderboards();
     await renderEvents();
     window.renderEventAdminList?.();
+    window.dispatchEvent(new Event('game:events-updated'));
   }
 
   window.renderLiveGameEvents = renderEvents;
@@ -821,8 +781,6 @@
     rewardField.step = '0.1';
     const questsField = makeField(form, 'Eventuppdrag (JSON)', 'quests', 'textarea');
     questsField.rows = 6;
-    const shopField = makeField(form, 'Eventbutik (JSON)', 'shop_items', 'textarea');
-    shopField.rows = 5;
     const imageField = makeField(form, 'Eventbild (PNG, JPG, WEBP eller GIF; max 5 MB)', 'image', 'file');
     imageField.accept = 'image/png,image/jpeg,image/webp,image/gif';
     const formStatus = document.createElement('p');
@@ -843,7 +801,6 @@
       xpField.value = '1';
       rewardField.value = '1';
       questsField.value = '';
-      shopField.value = '';
       saveButton.textContent = 'Skapa event';
       formStatus.textContent = '';
     });
@@ -871,7 +828,6 @@
       xpField.value = String(data.xp_multiplier || 1);
       rewardField.value = String(data.reward_multiplier || 1);
       questsField.value = JSON.stringify(data.quests || [], null, 2);
-      shopField.value = JSON.stringify(data.shop_items || [], null, 2);
       saveButton.textContent = 'Spara ändringar';
       formStatus.textContent = `Redigerar ${row.label}.`;
       form.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -955,20 +911,12 @@
         eventData = {
           ...defaultData,
           quests: parseJson(questsField, 'Eventuppdrag', defaultData.quests),
-          shop_items: parseJson(shopField, 'Eventbutik', defaultData.shop_items)
         };
         eventData.quests.forEach((quest) => {
           if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(String(quest.id || ''))
               || !quest.title || !ACTIONS.has(quest.action) || !Number.isInteger(Number(quest.target)) || Number(quest.target) < 1
               || !Number.isInteger(Number(quest.reward_pokemon_id)) || Number(quest.reward_pokemon_id) < 1 || Number(quest.reward_pokemon_id) > 1025) {
             throw new Error('Varje uppdrag behöver id, titel, giltig handling, mål och Pokémonbelöning.');
-          }
-        });
-        eventData.shop_items.forEach((item) => {
-          if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(String(item.id || ''))
-              || !Number.isInteger(Number(item.pokemon_id)) || Number(item.pokemon_id) < 1 || Number(item.pokemon_id) > 1025
-              || !Number.isInteger(Number(item.cost)) || Number(item.cost) < 1) {
-            throw new Error('Varje butiksvara behöver id, Pokédexnummer och ett pris över 0.');
           }
         });
       } catch (error) {

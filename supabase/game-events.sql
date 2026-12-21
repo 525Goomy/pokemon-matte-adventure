@@ -234,42 +234,21 @@ set event_data = event.event_data || jsonb_build_object(
       'title', 'Fånga 5 eventmöten',
       'action', 'catch',
       'target', 5,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->0, '25'::jsonb),
-      'badge', event.label || ' Fångare'
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->0, '25'::jsonb)
     ),
     jsonb_build_object(
       'id', event.event_key || '-correct',
       'title', 'Svara rätt 10 gånger',
       'action', 'correct',
       'target', 10,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->1, event.event_data->'pokemon_ids'->0, '133'::jsonb),
-      'badge', event.label || ' Räknare'
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->1, event.event_data->'pokemon_ids'->0, '133'::jsonb)
     ),
     jsonb_build_object(
       'id', event.event_key || '-shiny',
       'title', 'Hitta 1 shiny-Pokémon',
       'action', 'shiny',
       'target', 1,
-      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->2, event.event_data->'pokemon_ids'->0, '150'::jsonb),
-      'badge', event.label || ' Shinyjägare'
-    )
-  ) end,
-  'shop_items', case when jsonb_typeof(event.event_data->'shop_items') = 'array'
-    then event.event_data->'shop_items' else jsonb_build_array(
-    jsonb_build_object(
-      'id', event.event_key || '-shop-1',
-      'pokemon_id', coalesce(event.event_data->'pokemon_ids'->0, '25'::jsonb),
-      'cost', 10
-    ),
-    jsonb_build_object(
-      'id', event.event_key || '-shop-2',
-      'pokemon_id', coalesce(event.event_data->'pokemon_ids'->1, event.event_data->'pokemon_ids'->0, '133'::jsonb),
-      'cost', 20
-    ),
-    jsonb_build_object(
-      'id', event.event_key || '-shop-3',
-      'pokemon_id', coalesce(event.event_data->'pokemon_ids'->2, event.event_data->'pokemon_ids'->0, '150'::jsonb),
-      'cost', 30
+      'reward_pokemon_id', coalesce(event.event_data->'pokemon_ids'->2, event.event_data->'pokemon_ids'->0, '150'::jsonb)
     )
   ) end,
   'currency_name', case when jsonb_typeof(event.event_data->'currency_name') = 'string'
@@ -286,7 +265,6 @@ set event_data = event.event_data || jsonb_build_object(
     else event.event_data->'community_goal' end
 )
 where jsonb_typeof(event.event_data->'quests') is distinct from 'array'
-   or jsonb_typeof(event.event_data->'shop_items') is distinct from 'array'
    or jsonb_typeof(event.event_data->'pokemon_ids') is distinct from 'array'
    or jsonb_typeof(event.event_data->'currency_name') is distinct from 'string'
    or (event.event_key = 'shiny-weekend' and event.event_data->'shiny_multiplier' is null)
@@ -475,7 +453,7 @@ begin
   insert into public.player_inventory_revisions (user_id)
   values (v_user_id) on conflict (user_id) do update
   set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
-  return jsonb_build_object('ok', true, 'pokemon_id', v_pokemon_id, 'badge', v_quest->>'badge');
+  return jsonb_build_object('ok', true, 'pokemon_id', v_pokemon_id);
 end;
 $$;
 
@@ -530,60 +508,6 @@ begin
 end;
 $$;
 
-create or replace function public.purchase_game_event_reward(p_event_key text, p_item_id text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_user_id uuid := auth.uid();
-  v_item jsonb;
-  v_pokemon_id integer;
-  v_cost bigint;
-  v_points bigint;
-  v_active boolean;
-  v_starts_at timestamptz;
-  v_ends_at timestamptz;
-begin
-  if v_user_id is null then raise exception 'Du måste vara inloggad.'; end if;
-  select active, starts_at, ends_at into v_active, v_starts_at, v_ends_at
-  from public.game_events where event_key = p_event_key;
-  if not found then return jsonb_build_object('ok', false, 'reason', 'event_not_found'); end if;
-  if (v_starts_at is not null or v_ends_at is not null) then
-    if (v_starts_at is not null and now() < v_starts_at) or (v_ends_at is not null and now() >= v_ends_at) then
-      return jsonb_build_object('ok', false, 'reason', 'event_inactive');
-    end if;
-  elsif not v_active then
-    return jsonb_build_object('ok', false, 'reason', 'event_inactive');
-  end if;
-  select item into v_item
-  from public.game_events event
-  cross join lateral jsonb_array_elements(coalesce(event.event_data->'shop_items', '[]'::jsonb)) as items(item)
-  where event.event_key = p_event_key and items.item->>'id' = p_item_id;
-  if v_item is null then return jsonb_build_object('ok', false, 'reason', 'item_not_found'); end if;
-  if (v_item->>'pokemon_id') !~ '^[0-9]{1,4}$' then raise exception 'Ogiltig Pokémonbelöning.'; end if;
-  v_pokemon_id := (v_item->>'pokemon_id')::integer;
-  v_cost := (v_item->>'cost')::bigint;
-  if v_pokemon_id < 1 or v_pokemon_id > 1025 or v_cost < 1 then raise exception 'Ogiltig butiksvara.'; end if;
-
-  update public.game_event_players
-  set points = points - v_cost, updated_at = now()
-  where user_id = v_user_id and event_key = p_event_key and points >= v_cost
-  returning points into v_points;
-  if not found then return jsonb_build_object('ok', false, 'reason', 'not_enough_points'); end if;
-
-  insert into public.player_pokemon (user_id, pokemon_id, is_shiny, quantity)
-  values (v_user_id, v_pokemon_id::text, false, 1)
-  on conflict (user_id, pokemon_id, is_shiny)
-  do update set quantity = public.player_pokemon.quantity + 1;
-  insert into public.player_inventory_revisions (user_id)
-  values (v_user_id) on conflict (user_id) do update
-  set revision = public.player_inventory_revisions.revision + 1, is_initialized = true;
-  return jsonb_build_object('ok', true, 'points', v_points, 'pokemon_id', v_pokemon_id);
-end;
-$$;
-
 create or replace function public.get_game_event_leaderboard(p_event_key text, p_limit integer default 10)
 returns table(username text, points bigint)
 language sql
@@ -613,13 +537,11 @@ $$;
 revoke all on function public.award_game_event_actions(text, text[]) from public, anon;
 revoke all on function public.claim_game_event_quest(text, text) from public, anon;
 revoke all on function public.claim_game_event_daily_login(text) from public, anon;
-revoke all on function public.purchase_game_event_reward(text, text) from public, anon;
 revoke all on function public.get_game_event_leaderboard(text, integer) from public;
 revoke all on function public.get_game_event_total_points(text) from public;
 grant execute on function public.award_game_event_actions(text, text[]) to authenticated;
 grant execute on function public.claim_game_event_quest(text, text) to authenticated;
 grant execute on function public.claim_game_event_daily_login(text) to authenticated;
-grant execute on function public.purchase_game_event_reward(text, text) to authenticated;
 grant execute on function public.get_game_event_leaderboard(text, integer) to anon, authenticated;
 grant execute on function public.get_game_event_total_points(text) to anon, authenticated;
 

@@ -283,11 +283,6 @@
     .region-map-node strong { display: block; margin-bottom: 4px; }
     .region-event-card { background: linear-gradient(145deg, #f7fbff, #eef4ff); border: 1px solid #dce5fb; border-radius: 16px; padding: 14px; }
     .region-event-card h3 { margin: 0 0 6px; }
-    .achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; }
-    .achievement-card { border: 1px solid #e1e7f0; border-radius: 14px; padding: 12px; background: #fbfcff; }
-    .achievement-card.earned { border-color: #f0c64d; background: #fff9df; }
-    .achievement-card h3 { margin: 0 0 6px; font-size: 15px; }
-    .achievement-card p { margin: 4px 0; color: var(--muted); font-size: 13px; }
     .game-event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
     .game-event-card { border: 1px solid #dfe7f3; border-radius: 16px; padding: 14px; background: #fff; }
     .game-event-card.active { border-color: #42b883; background: #f0fff8; }
@@ -543,6 +538,12 @@
       filter: grayscale(1);
       opacity: .45;
     }
+    .dex-favorite { margin-top: 5px; border: 0; border-radius: 8px; padding: 4px 8px; background: #fff3cc; color: #825a00; font-size: 11px; font-weight: 900; }
+    .team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .team-slot { display: grid; gap: 5px; padding: 10px; border: 1px solid #dfeaf9; border-radius: 12px; background: #f8fbff; }
+    .team-slot select { width: 100%; }
+    @media (max-width: 700px) { .team-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 420px) { .team-grid { grid-template-columns: 1fr; } }
     .dexSearch {
       display: flex;
       gap: 8px;
@@ -663,7 +664,6 @@
       .campaign-grid { grid-template-columns: 1fr; }
       .region-event-grid { grid-template-columns: 1fr; }
       .region-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .achievement-grid { grid-template-columns: 1fr; }
       .game-event-grid { grid-template-columns: 1fr; }
       .dexGrid { grid-template-columns: repeat(3,1fr); }
       .answers { grid-template-columns: 1fr; }
@@ -778,9 +778,6 @@
         <button class="btn gold" id="afkToggle" type="button" aria-pressed="false">🌙 Starta AFK</button>
       </div>
       <div id="afkStatus" role="status" aria-live="polite" style="text-align:center;margin-top:8px;color:var(--muted);font-weight:700;"></div>
-      <div style="text-align:center; margin-top:12px;">
-        <b id="badge">🏅 Nybörjartränare</b>
-      </div>
     </section>
 
     <div class="event-box" style="margin-top: 16px;">
@@ -838,13 +835,6 @@
       <div id="regionalEventGrid" class="region-event-grid"></div>
     </section>
 
-    <section class="section" id="achievementsSection">
-      <h2 style="margin-top:0;">🏆 Achievements</h2>
-      <p class="sub">Lås upp achievements genom att spela. Varje achievement ger en unik custom-Pokémon automatiskt!</p>
-      <strong id="achievementSummary">0 / 110 upplåsta</strong>
-      <div id="achievementGrid" class="achievement-grid"></div>
-    </section>
-
     <section class="story-box" style="margin-top:16px;">
       <h3>👹 Grinch-Gengar</h3>
       <p>Välj en Pokémon i Battle-menyn och utmana Grinch-Gengar. Vinnaren får en sällsynt julbelöning!</p>
@@ -869,6 +859,16 @@
           <button class="btn secondary" id="cancelSurpriseTrade" type="button" disabled>Avbryt sökning</button>
         </div>
         <div id="surpriseTradeStatus" role="status" aria-live="polite" style="margin-top:8px;font-weight:800;">Logga in för att köa till en Surprise Trade.</div>
+      </div>
+      <div class="account-row" id="regionTradeFilterRow" style="justify-content:flex-start;">
+        <label for="regionTradeFilter"><strong>Region för trade:</strong></label>
+        <select id="regionTradeFilter" aria-label="Filtrera Pokémon efter region">
+          <option value="all">Alla regioner</option>
+          <option value="kanto">Kanto</option><option value="johto">Johto</option><option value="hoenn">Hoenn</option>
+          <option value="sinnoh">Sinnoh</option><option value="unova">Unova</option><option value="kalos">Kalos</option>
+          <option value="alola">Alola</option><option value="galar">Galar</option><option value="paldea">Paldea</option>
+        </select>
+        <span id="regionTradePreview" class="muted">Välj en region för att filtrera dina bytesbara Pokémon.</span>
       </div>
       <div class="account-row" style="justify-content:flex-start;">
         <select id="onlineTradeGive" aria-label="Pokémon att erbjuda"></select>
@@ -928,6 +928,7 @@
           <button class="tab" data-tab="events">🎉 Event-index</button>
           <button class="tab" data-tab="creators">🧑‍🎨 Skapar-index</button>
           <button class="tab" data-tab="christmas">🎄 Jul-index</button>
+      <button class="tab" data-tab="favorites">⭐ Favoriter</button>
         </div>
         <div class="dexSearch">
           <input id="dexSearch" placeholder="Sök Pokémon…" />
@@ -948,7 +949,15 @@
     </div>
 
     <div class="grid">
-      <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
+      <section class="section" id="pokemonTeamSection">
+      <h2 style="margin-top:0;">🧩 Ditt Pokémon-team</h2>
+      <p class="sub">Välj upp till sex Pokémon ur ditt lager. Teamet sparas på ditt konto.</p>
+      <div id="pokemonTeamGrid" class="team-grid"></div>
+      <h3>🗂️ Senaste fångster</h3>
+      <div id="captureHistoryList" class="list-block"></div>
+    </section>
+
+    <section class="section" id="leaderboardSection" data-tutorial-target="leaderboard">
         <h2 style="margin-top:0;">🏆 Leaderboard</h2>
         <div class="tabs">
           <button class="tab leaderboard-tab active" data-board="money">Pengar</button>
@@ -1054,56 +1063,6 @@
       { id: 'king-king-king', n: 'King King King', event: 'rank', rarity: '👑 Rank Reward', value: 100000 },
       { id: 'pikachu-rank', n: 'Pikachu Rank', event: 'rank', rarity: '🥇 Rank Reward', value: 5000 }
     ];
-
-    const ACHIEVEMENT_REWARD_THEMES = ['Cowboy', 'Ninja', 'Pirate', 'Astronaut', 'Samurai', 'Frost', 'Shadow', 'Golden', 'Storm', 'Cosmic'];
-    const ACHIEVEMENT_POKEMON_NAMES = [
-      'Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander', 'Charmeleon', 'Charizard', 'Squirtle', 'Wartortle', 'Blastoise', 'Caterpie',
-      'Metapod', 'Butterfree', 'Weedle', 'Kakuna', 'Beedrill', 'Pidgey', 'Pidgeotto', 'Pidgeot', 'Rattata', 'Raticate',
-      'Spearow', 'Fearow', 'Ekans', 'Arbok', 'Pikachu', 'Raichu', 'Sandshrew', 'Sandslash', 'Nidoran♀', 'Nidorina',
-      'Nidoqueen', 'Nidoran♂', 'Nidorino', 'Nidoking', 'Clefairy', 'Clefable', 'Vulpix', 'Ninetales', 'Jigglypuff', 'Wigglytuff',
-      'Zubat', 'Golbat', 'Oddish', 'Gloom', 'Vileplume', 'Paras', 'Parasect', 'Venonat', 'Venomoth', 'Diglett',
-      'Dugtrio', 'Meowth', 'Persian', 'Psyduck', 'Golduck', 'Mankey', 'Primeape', 'Growlithe', 'Arcanine', 'Poliwag',
-      'Poliwhirl', 'Poliwrath', 'Abra', 'Kadabra', 'Alakazam', 'Machop', 'Machoke', 'Machamp', 'Bellsprout', 'Weepinbell',
-      'Victreebel', 'Tentacool', 'Tentacruel', 'Geodude', 'Graveler', 'Golem', 'Ponyta', 'Rapidash', 'Slowpoke', 'Slowbro',
-      'Magnemite', 'Magneton', 'Farfetchd', 'Doduo', 'Dodrio', 'Seel', 'Dewgong', 'Grimer', 'Muk', 'Shellder',
-      'Cloyster', 'Gastly', 'Haunter', 'Gengar', 'Snorlax', 'Onix', 'Drowzee', 'Hypno', 'Krabby', 'Kingler',
-      'Voltorb', 'Electrode', 'Exeggcute', 'Exeggutor', 'Cubone', 'Marowak', 'Hitmonlee', 'Hitmonchan', 'Lickitung', 'Koffing'
-    ];
-    const ACHIEVEMENT_CATEGORIES = [
-      { key: 'captures', name: 'Fångstresa', metric: 'captures', goals: [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500] },
-      { key: 'pokedex', name: 'Pokédexjägare', metric: 'pokedex', goals: [1, 10, 25, 50, 100, 151, 251, 386, 721, 1025] },
-      { key: 'shiny', name: 'Shiny-samlare', metric: 'shiny', goals: [1, 2, 5, 10, 25, 50, 100, 150, 250, 500] },
-      { key: 'score', name: 'Poängmästare', metric: 'score', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'levels', name: 'Nivåklättrare', metric: 'level', goals: [2, 3, 5, 10, 20, 30, 50, 75, 100, 200] },
-      { key: 'money', name: 'Pengasamlare', metric: 'money', goals: [100, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000, 5000000] },
-      { key: 'coins', name: 'Myntjägare', metric: 'coins', goals: [50, 250, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000] },
-      { key: 'time', name: 'Tidsmästare', metric: 'time', goals: [5, 30, 60, 180, 360, 600, 1200, 2400, 5000, 10000] },
-      { key: 'streak', name: 'Svitspecialist', metric: 'streak', goals: [3, 5, 10, 15, 25, 50, 75, 100, 150, 250] },
-      { key: 'events', name: 'Eventjägare', metric: 'events', goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50] },
-      { key: 'questions', name: 'Mattehjälte', metric: 'questions', goals: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] }
-    ];
-    const ACHIEVEMENT_ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-    const ACHIEVEMENTS = ACHIEVEMENT_CATEGORIES.flatMap((category, categoryIndex) =>
-      category.goals.map((goal, index) => {
-        const tier = index + 1;
-        const pokemonName = ACHIEVEMENT_POKEMON_NAMES[(categoryIndex * 10) + index];
-        const reward = {
-          id: `achievement-${category.key}-${tier}`,
-          n: `${ACHIEVEMENT_REWARD_THEMES[index]} ${pokemonName}`,
-          rarity: '🏆 Achievement-belöning',
-          value: 5000 + tier * 500,
-          achievement: true
-        };
-        SPECIAL_MONSTERS.push(reward);
-        return {
-          id: `achievement-${category.key}-${tier}`,
-          title: `${category.name} ${ACHIEVEMENT_ROMAN_NUMERALS[index]}`,
-          category: category.key,
-          goal,
-          reward
-        };
-      })
-    );
 
     const ADVENT_REWARDS = [
       { day: 1, id: 'gingerbread-goomy', name: 'Pepparkaka-Goomy', value: 2800, coins: 150 },
@@ -1577,7 +1536,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let playSeconds = 0;
     let inventory = {};
     let shinyInventory = {};
-    let achievementClaims = {};
     let adventClaims = {};
     let redeemedCodes = {};
     const pendingAdventClaims = new Set();
@@ -1588,6 +1546,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let regionalEventProgress = {};
     let regionalEventClaims = {};
     let regionalUnlocks = ['kanto'];
+    let favouritePokemon = [];
+    let pokemonTeam = [];
+    let captureHistory = [];
     let gradeLevel = 'F';
     let currentPokemon = null;
     let answer = null;
@@ -1752,10 +1713,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('caught').textContent = caught;
       $('money').textContent = `${money} 💰`;
       $('playtime').textContent = `${Math.floor(playSeconds / 60)}m`;
-      const badge = ['🏅 Nybörjartränare', '🥉 Matteutmanare', '🥈 Supertränare', '🥇 Pokémonmästare', '👑 Matte-KING'];
-      const calendarYear = new Date().getFullYear();
-      const openedDoors = Array.from({ length: 24 }, (_, i) => adventClaims[`${calendarYear}-${i + 1}`]).filter(Boolean).length;
-      $('badge').textContent = currentUser && openedDoors === 24 ? '🎄 Julmästare' : badge[Math.min(4, Math.floor(score / 120))];
       $('rankBadge').textContent = getRankBadge();
     }
 
@@ -1809,7 +1766,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         subject,
         inventory,
         shinyInventory,
-        achievementClaims,
+        favouritePokemon,
+        pokemonTeam,
+        captureHistory,
         adventClaims,
         redeemedCodes,
         christmasQuestClaims,
@@ -1820,6 +1779,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims,
         regionalUnlocks,
         gradeLevel,
+        afkMode: !!afkMode,
         currentRole,
         wins: 0,
         losses: 0
@@ -1838,11 +1798,11 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       renderEventCampaigns($('adminCampaignCards'), true);
       renderRegionalEvents();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
     };
 
     function saveProgress() {
       if (!currentUser) return;
-      updateAchievementAwards();
       const save = getPlayerSave();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
       if (typeof window.schedulePokemonInventorySync === 'function') window.schedulePokemonInventorySync();
@@ -1850,6 +1810,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateStats();
       renderInventory();
       renderRegionalEvents();
+      renderPokemonTeam();
+      renderCaptureHistory();
     }
 
     function loadProgress() {
@@ -1878,7 +1840,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         $('subjectSelect').value = subject;
         inventory = state.inventory || {};
         shinyInventory = state.shinyInventory || {};
-        achievementClaims = state.achievementClaims && typeof state.achievementClaims === 'object' ? state.achievementClaims : {};
+        favouritePokemon = Array.isArray(state.favouritePokemon) ? [...new Set(state.favouritePokemon.map(String))] : [];
+        pokemonTeam = Array.isArray(state.pokemonTeam) ? state.pokemonTeam.slice(0, 6).map(String) : [];
+        captureHistory = Array.isArray(state.captureHistory) ? state.captureHistory.slice(-50) : [];
         adventClaims = state.adventClaims || {};
         redeemedCodes = state.redeemedCodes && typeof state.redeemedCodes === 'object' ? state.redeemedCodes : {};
         christmasQuestClaims = state.christmasQuestClaims || {};
@@ -1889,6 +1853,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims = state.regionalEventClaims || {};
         regionalUnlocks = normalizeRegionalUnlocks(state.regionalUnlocks);
         gradeLevel = String(state.gradeLevel || 'F');
+        afkMode = !!state.afkMode;
         updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
@@ -1899,9 +1864,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
           updateStats();
           renderInventory();
           renderLeaderBoard();
+          setAfkMode(afkMode);
           renderAdventCalendar();
-          if (updateAchievementAwards()) saveProgress();
-          else renderAchievements();
           return true;
         }
       } catch (e) {}
@@ -2065,7 +2029,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         const correctButton = [...document.querySelectorAll('.ans')]
           .find((button) => button.textContent === expectedAnswer && !button.disabled);
         if (correctButton) checkAnswer(expectedAnswer, correctButton);
-      }, 1200);
+      }, Math.max(150, Math.round(1200 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2)))));
     }
 
     function setAfkMode(enabled) {
@@ -2088,6 +2052,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         clearTimeout(afkAnswerTimer);
         afkAnswerTimer = null;
       }
+      if (currentUser) saveProgress();
     }
 
     function maybeTriggerEventReward() {
@@ -2214,6 +2179,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
 
         const realPokemonId = currentPokemon.id;
         const realPokemonName = currentPokemon.name;
+        captureHistory = [...captureHistory, { id: String(realPokemonId), name: realPokemonName, shiny: !!currentPokemon.shiny, at: Date.now() }].slice(-50);
         const quantity = (inventory[realPokemonId] || 0) + (shinyInventory[realPokemonId] || 0) + 1;
 
         if (currentPokemon.shiny) {
@@ -2258,6 +2224,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         void window.recordGameEventActions(eventActions);
       }
 
+      if (String(value) === String(answer)) window.dispatchEvent(new Event('game:inventory-updated'));
       updateStats();
       renderDex();
       renderInventory();
@@ -2265,7 +2232,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       checkTopThreeReward();
       checkChristmasCollectionSets();
       renderChristmasQuests();
-      setTimeout(() => makeQuestion(), 700);
+      window.dispatchEvent(new Event('game:progress-updated'));
+      setTimeout(() => makeQuestion(), afkMode ? Math.max(150, Math.round(700 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2)))) : 700);
     }
 
     function checkTopThreeReward() {
@@ -2295,86 +2263,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return Number(inventory[id] || 0) > 0 || Number(shinyInventory[id] || 0) > 0;
     }
 
-    function getAchievementMetric(category) {
-      switch (category.metric) {
-        case 'captures':
-          return caught;
-        case 'pokedex':
-          return new Set([...Object.keys(inventory), ...Object.keys(shinyInventory)]
-            .filter((id) => /^\d+$/.test(id) && Number(id) >= 1 && Number(id) <= 1025)).size;
-        case 'shiny':
-          return new Set(Object.keys(shinyInventory)
-            .filter((id) => Number(shinyInventory[id]) > 0)).size;
-        case 'score':
-          return score;
-        case 'level':
-          return level;
-        case 'money':
-          return money;
-        case 'coins':
-          return coins;
-        case 'time':
-          return Math.floor(playSeconds / 60);
-        case 'streak':
-          return streak;
-        case 'events':
-          return SPECIAL_MONSTERS
-            .filter((monster) => monster.event && !monster.achievement)
-            .reduce((total, monster) => total + Number(inventory[monster.id] || 0) + Number(shinyInventory[monster.id] || 0), 0);
-        case 'questions':
-          return qCount;
-        default:
-          return 0;
-      }
-    }
-
-    function renderAchievements() {
-      const host = $('achievementGrid');
-      if (!host) return;
-      const earned = ACHIEVEMENTS.filter((achievement) => achievementClaims[achievement.id]).length;
-      const metrics = Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((category) => [category.key, getAchievementMetric(category)]));
-      const summary = $('achievementSummary');
-      if (summary) summary.textContent = `${earned} / ${ACHIEVEMENTS.length} upplåsta`;
-      host.replaceChildren();
-      ACHIEVEMENTS.forEach((achievement) => {
-        const category = ACHIEVEMENT_CATEGORIES.find((item) => item.key === achievement.category);
-        const current = metrics[category.key];
-        const unlocked = !!achievementClaims[achievement.id];
-        const card = document.createElement('article');
-        card.className = `achievement-card${unlocked ? ' earned' : ''}`;
-        const title = document.createElement('h3');
-        title.textContent = `${unlocked ? '🏆' : '🔒'} ${achievement.title}`;
-        const progress = document.createElement('p');
-        progress.textContent = `${Math.min(current, achievement.goal)} / ${achievement.goal} ${category.name.toLowerCase()}`;
-        const reward = document.createElement('p');
-        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
-        reward.textContent = `Belöning: ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}${unlocked ? ' – erhållen' : ''}`;
-        card.append(title, progress, reward);
-        host.appendChild(card);
-      });
-    }
-
-    let achievementMetricSignature = null;
-
-    function updateAchievementAwards() {
-      const metrics = Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((category) => [category.key, getAchievementMetric(category)]));
-      const signature = JSON.stringify([currentUser, metrics, achievementClaims]);
-      if (signature === achievementMetricSignature) return false;
-      achievementMetricSignature = signature;
-      let changed = false;
-      ACHIEVEMENTS.forEach((achievement) => {
-        if (achievementClaims[achievement.id]) return;
-        if (metrics[achievement.category] < achievement.goal) return;
-        achievementClaims[achievement.id] = true;
-        const rewardQuantity = Math.max(1, Number(achievement.reward.quantity || 1));
-        inventory[achievement.reward.id] = Number(inventory[achievement.reward.id] || 0) + rewardQuantity;
-        pushEvent(`🏆 ${achievement.title} upplåst! Du fick ${rewardQuantity > 1 ? `${rewardQuantity} × ` : ''}${achievement.reward.n}.`, 'good');
-        changed = true;
-      });
-      renderAchievements();
-      return changed;
-    }
-
     function fillSpawnSuggestions() {
       const list = $('spawnSuggestions');
       if (!list) return;
@@ -2401,6 +2289,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         !pokemon.custom && !pokemon.event && !pokemon.calendarOnly
       );
       if (index === 'normal' || index === 'shiny') return standardMons;
+      if (index === 'favorites') return mons.filter((pokemon) => favouritePokemon.includes(String(pokemon.id)));
 
       const entries = new Map();
       const addPokemon = (pokemon) => {
@@ -2422,7 +2311,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         });
       } else if (index === 'events') {
         SPECIAL_MONSTERS.filter((pokemon) =>
-          pokemon.event && pokemon.event !== 'rank' && !pokemon.achievement
+          pokemon.event && pokemon.event !== 'rank'
           && !CREATOR_EVENT_KEYS.has(pokemon.event)
           && pokemon.event !== 'christmas'
         ).forEach(addPokemon);
@@ -2475,6 +2364,21 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         item.appendChild(img);
         item.appendChild(name);
         item.appendChild(badge);
+        const favourite = favouritePokemon.includes(String(pokemon.id));
+        const favouriteButton = document.createElement('button');
+        favouriteButton.type = 'button';
+        favouriteButton.className = 'dex-favorite';
+        favouriteButton.textContent = favourite ? '★ Favorit' : '☆ Favorit';
+        favouriteButton.setAttribute('aria-pressed', String(favourite));
+        favouriteButton.addEventListener('click', () => {
+          const key = String(pokemon.id);
+          favouritePokemon = favouritePokemon.includes(key)
+            ? favouritePokemon.filter((id) => id !== key)
+            : [...favouritePokemon, key];
+          saveProgress();
+          renderDex();
+        });
+        item.appendChild(favouriteButton);
         grid.appendChild(item);
       });
 
@@ -2489,7 +2393,8 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         shiny: 'Shiny-index',
         events: 'Event-index',
         creators: 'Skapar-index',
-        christmas: 'Jul-index'
+        christmas: 'Jul-index',
+      favorites: 'Favoriter'
       };
       $('indexStatus') && ($('indexStatus').innerHTML = `
         <b>${indexNames[activeDexIndex]}:</b> ${caughtTotal} / ${total} samlade<br>
@@ -2497,6 +2402,56 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       `);
     }
     window.refreshDexIndex = renderDex;
+
+    function renderPokemonTeam() {
+      const host = $('pokemonTeamGrid');
+      if (!host) return;
+      host.replaceChildren();
+      const owned = [
+        ...Object.entries(inventory).filter(([, count]) => Number(count) > 0).map(([id]) => ({ id, shiny: false })),
+        ...Object.entries(shinyInventory).filter(([, count]) => Number(count) > 0).map(([id]) => ({ id, shiny: true }))
+      ];
+      for (let slot = 0; slot < 6; slot += 1) {
+        const row = document.createElement('label');
+        row.className = 'team-slot';
+        const name = document.createElement('strong');
+        name.textContent = `Plats ${slot + 1}`;
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `Pokémon i lagplats ${slot + 1}`);
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = 'Tom plats';
+        select.appendChild(empty);
+        owned.forEach((entry) => {
+          const option = document.createElement('option');
+          option.value = `${entry.id}|${entry.shiny ? 1 : 0}`;
+          option.textContent = `${entry.shiny ? '✨ Shiny ' : ''}${getPokemonMeta(entry.id).n}`;
+          select.appendChild(option);
+        });
+        select.value = pokemonTeam[slot] || '';
+        select.addEventListener('change', () => {
+          pokemonTeam[slot] = select.value;
+          pokemonTeam = pokemonTeam.slice(0, 6);
+          saveProgress();
+        });
+        row.append(name, select);
+        host.appendChild(row);
+      }
+    }
+
+    function renderCaptureHistory() {
+      const host = $('captureHistoryList');
+      if (!host) return;
+      host.replaceChildren();
+      const recent = [...captureHistory].reverse().slice(0, 10);
+      if (!recent.length) { host.textContent = 'Inga fångster ännu.'; return; }
+      recent.forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.textContent = `${entry.shiny ? '✨ Shiny ' : ''}${entry.name} · ${new Date(entry.at).toLocaleString('sv-SE')}`;
+        host.appendChild(row);
+      });
+    }
 
     function renderInventory() {
       const list = $('inventoryList');
@@ -2545,6 +2500,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateStats();
       renderInventory();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
       pushEvent(`${getPokemonMeta(id).n} såldes för ${value} 💰.`, 'good');
     }
 
@@ -2643,7 +2599,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
-      achievementClaims = {};
       $('promoCodeInput').value = '';
       $('promoCodeStatus').textContent = '';
       subject = 'math';
@@ -2666,7 +2621,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!confirm('Vill du verkligen återställa hela ditt spel?')) return;
       setAfkMode(false);
       score = 0; level = 1; streak = 0; caught = 0; qCount = 0; coins = 0; money = 0; inventory = {}; shinyInventory = {}; playSeconds = 0;
-      achievementClaims = {};
+      favouritePokemon = []; pokemonTeam = []; captureHistory = [];
       regionalEventProgress = {};
       regionalEventClaims = {};
       regionalUnlocks = ['kanto'];
@@ -2679,6 +2634,9 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       updateStats();
       renderInventory();
       renderDex();
+      renderPokemonTeam();
+      renderCaptureHistory();
+      window.dispatchEvent(new Event('game:player-reset'));
       pushEvent('Spelprogresseringen återställdes.', 'info');
     }
 
@@ -2733,14 +2691,24 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const owned = Object.entries(inventory).filter(([key, count]) => Number(count) > 0);
       const shinyOwned = Object.entries(shinyInventory).filter(([key, count]) => Number(count) > 0);
       const allOwned = [...owned.map(([id, count]) => ({ id, count, shiny: false })), ...shinyOwned.map(([id, count]) => ({ id, count, shiny: true }))];
-      const options = allOwned.map(({ id, count, shiny }) => {
+      const makeOptions = (entries) => entries.map(({ id, count, shiny }) => {
         const name = getPokemonMeta(id).n;
         return `<option value="${id}|${shiny ? 1 : 0}">${shiny ? '✨ Shiny ' : ''}${name} x${count}</option>`;
       }).join('');
+      const options = makeOptions(allOwned);
       tradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
       battleSelect.innerHTML = options || '<option value="">Inga Pokémon</option>';
       const onlineTradeGive = $('onlineTradeGive');
-      if (onlineTradeGive) onlineTradeGive.innerHTML = options || '<option value="">Inga Pokémon</option>';
+      const regionFilter = $('regionTradeFilter')?.value || 'all';
+      const selectedRegion = REGION_EVENTS.find((region) => region.key === regionFilter);
+      const regionalOwned = selectedRegion
+        ? allOwned.filter((entry) => Number(entry.id) >= selectedRegion.min && Number(entry.id) <= selectedRegion.max)
+        : allOwned;
+      if (onlineTradeGive) onlineTradeGive.innerHTML = makeOptions(regionalOwned) || '<option value="">Inga Pokémon i vald region</option>';
+      const regionInfo = $('regionTradePreview');
+      if (regionInfo) regionInfo.textContent = selectedRegion
+        ? `${selectedRegion.name}: ${regionalOwned.length} bytesbara Pokémon i ditt lager.`
+        : `Alla regioner: ${allOwned.length} bytesbara Pokémon i ditt lager.`;
       [tradeGive, battleSelect, onlineTradeGive].forEach((select, index) => {
         if (select && previousSelections[index] && [...select.options].some((option) => option.value === previousSelections[index])) {
           select.value = previousSelections[index];
@@ -2757,14 +2725,6 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       if (!obj[id] || obj[id] <= 0) return alert('Pokémonen finns inte i lagret längre.');
       obj[id] = Number(obj[id]) - 1;
       if (obj[id] <= 0) delete obj[id];
-      REGION_EVENTS.forEach((region) => {
-        const numericId = Number(id);
-        if (numericId >= region.min && numericId <= region.max) {
-          const progress = getRegionalProgress(region);
-          progress.trade = Math.min(3, Number(progress.trade || 0) + 1);
-          saveRegionalProgress(region, progress);
-        }
-      });
       const tradePool = mons.filter((pokemon) =>
         !pokemon.event && !pokemon.calendarOnly && String(pokemon.id) !== id
       );
@@ -2783,10 +2743,15 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         inventory[targetId] = (inventory[targetId] || 0) + 1;
         pushEvent(`Du tradeade bort ${getPokemonMeta(id).n} och fick ${randomMon.n}.`, 'info');
       }
+      const completedTradeRegion = REGION_EVENTS.find((region) => Number(id) >= region.min && Number(id) <= region.max);
+      if (completedTradeRegion && typeof window.bumpRegionalTradeProgress === 'function') {
+        window.bumpRegionalTradeProgress(completedTradeRegion.key);
+      }
       renderDex();
       renderInventory();
       renderTradeOptions();
       saveProgress();
+      window.dispatchEvent(new Event('game:inventory-updated'));
     }
 
     function handleBattle() {
@@ -3491,6 +3456,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         $('spawnResult').textContent = `${amount} ${shiny ? 'shiny ' : ''}${find.n} har spawnat till kontot ${currentUser}.`;
       });
       $('dexSearch').addEventListener('input', renderDex);
+      $('regionTradeFilter')?.addEventListener('change', renderTradeOptions);
       $('dexPageSize').addEventListener('change', renderDex);
       document.querySelectorAll('.tab').forEach(tab => {
         if (tab.classList.contains('leaderboard-tab')) {
@@ -3545,14 +3511,16 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     loadAllMons();
     loadProgress();
     renderEventCampaigns($('eventCampaignCards'));
-    renderAchievements();
     renderRegionalEvents();
     renderTradeOptions();
+    renderPokemonTeam();
+    renderCaptureHistory();
     renderLeaderBoard();
     updateGradeDifficulty();
     makeQuestion();
     pushEvent('Välkommen till Pokémon Matteäventyr. Sälj, handla, slåss och bygg ditt mästerliga Pokédex.', 'info');
   </script>
   <script src="/event-system.js"></script>
+  <script src="/gameplay-systems.js"></script>
 </body>
 </html>
