@@ -2189,7 +2189,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         if (topic === 2) {
           const length = rand(2, hard ? 20 : easy ? 6 : 12);
           const width = rand(2, hard ? 15 : easy ? 5 : 10);
-          return makeNumericQuestion('En rektangel är ' + length + cmText() + ' lång och ' + width + ' cm bred. Vad är omkretsen i cm?', 2 * (length + width));
+          return makeNumericQuestion('En rektangel är ' + length + ' cm' + ' lång och ' + width + ' cm bred. Vad är omkretsen i cm?', 2 * (length + width));
         }
         const metres = rand(1, hard ? 15 : easy ? 3 : 8);
         return makeNumericQuestion(metres + ' meter är hur många centimeter?', metres * 100);
