@@ -77,7 +77,13 @@
     }
   ];
 
-  let extra = { story: { chapter: 0, page: 0, choices: {} } };
+  const SIDE_QUESTS = [
+    { key: 'professor-catch', title: 'Professor Eks fältanteckningar', description: 'Fånga 5 Pokémon.', target: 5, metric: 'caught' },
+    { key: 'rotom-research', title: 'Rotoms frågeprotokoll', description: 'Svara på 20 frågor.', target: 20, metric: 'qCount' },
+    { key: 'nova-rival', title: 'Novas rivalutmaning', description: 'Nå en följd av 5 rätt.', target: 5, metric: 'streak' }
+  ];
+
+  let extra = { story: { chapter: 0, page: 0, choices: {} }, sideQuests: {} };
   let arcadeStatus = null;
   let arcadeBusy = false;
 
@@ -107,7 +113,8 @@
         chapter: Math.max(0, Math.min(STORY.length, Number(story.chapter) || 0)),
         page: Math.max(0, Number(story.page) || 0),
         choices: story.choices && typeof story.choices === 'object' ? story.choices : {}
-      }
+      },
+      sideQuests: source && source.sideQuests && typeof source.sideQuests === 'object' ? source.sideQuests : {}
     };
     saveLocal();
     renderStory();
@@ -211,6 +218,38 @@
       choices.appendChild(button);
     });
     body.appendChild(choices);
+  }
+
+  function renderSideQuests() {
+    const section = document.getElementById('storyAdventureSection');
+    if (!section) return;
+    let host = document.getElementById('storySideQuests');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'storySideQuests';
+      const heading = document.createElement('h3');
+      heading.textContent = '🧭 Sidouppdrag';
+      host.appendChild(heading);
+      section.appendChild(host);
+    }
+    [...host.querySelectorAll('.side-quest-item')].forEach((item) => item.remove());
+    const save = window.getPlayerSave?.() || {};
+    SIDE_QUESTS.forEach((quest) => {
+      const progress = Math.min(quest.target, Math.max(0, Number(save[quest.metric] || 0)));
+      const completed = !!extra.sideQuests[quest.key];
+      if (!completed && progress >= quest.target) {
+        extra.sideQuests[quest.key] = true;
+        saveLocal();
+      }
+      const card = document.createElement('article');
+      card.className = 'story-line side-quest-item';
+      const title = document.createElement('strong');
+      title.textContent = (extra.sideQuests[quest.key] ? '✓ ' : '🧭 ') + quest.title;
+      const detail = document.createElement('p');
+      detail.textContent = quest.description + ' · ' + (extra.sideQuests[quest.key] ? 'Klart!' : `${progress}/${quest.target}`);
+      card.append(title, detail);
+      host.appendChild(card);
+    });
   }
 
   function ownedRegularPokemon(pokemonId) {
@@ -446,6 +485,8 @@
   }
 
   document.getElementById('regionTradeFilter')?.addEventListener('change', renderRegionalNpcTrades);
+  window.addEventListener('game:progress-updated', renderSideQuests);
+  window.addEventListener('game:inventory-updated', renderSideQuests);
   window.addEventListener('game:events-updated', renderRegionalNpcTrades);
   window.addEventListener('game:inventory-updated', renderRegionalNpcTrades);
 
@@ -453,11 +494,12 @@
     const cloud = event.detail && event.detail.save ? event.detail.save : null;
     loadExtraState(cloud && cloud.extensions ? cloud.extensions.gameplay : null);
     renderRegionalNpcTrades();
+    renderSideQuests();
     void refreshArcade();
   });
 
   window.addEventListener('game:account-logout', () => {
-    extra = { story: { chapter: 0, page: 0, choices: {} } };
+    extra = { story: { chapter: 0, page: 0, choices: {} }, sideQuests: {} };
     arcadeStatus = null;
     renderStory();
     renderArcade();
@@ -465,6 +507,7 @@
   });
 
   renderStory();
+  renderSideQuests();
   renderArcade();
   renderRegionalNpcTrades();
 })();
