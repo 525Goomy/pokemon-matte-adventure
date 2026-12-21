@@ -2264,7 +2264,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       const operation = mode === 'mixed'
         ? availableModes[rand(1, availableModes.length - 1)]
         : mode;
-      return makeArithmeticQuestion(grade, operation, scale);
+      return makeArithmeticQuestion(grade, operation);
     }
 
     function makeQuestion() {
