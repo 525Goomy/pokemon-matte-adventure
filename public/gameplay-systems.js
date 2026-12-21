@@ -280,7 +280,16 @@
       return;
     }
     if (!window.confirm(`${trade.npc} erbjuder ${receivedName} i utbyte mot ${offeredName}. Bekräfta exakt detta byte?`)) return;
-    await window.syncGameSaveNow?.();
+    const saveSynced = await window.syncGameSaveNow?.();
+    if (saveSynced === false) {
+      if (status) status.textContent = 'Dina regionsparning kunde inte synkas. Försök igen.';
+      return;
+    }
+    const inventorySynced = await window.syncPokemonInventoryNow?.();
+    if (inventorySynced === false) {
+      if (status) status.textContent = 'Pokémonlagret kunde inte synkas. Försök igen innan bytet.';
+      return;
+    }
     const { data, error } = await database.rpc('perform_region_npc_trade', { p_offer_key: trade.key });
     if (error || !data?.ok) {
       console.error('NPC-traden misslyckades:', error || data);
