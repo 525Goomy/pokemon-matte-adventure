@@ -247,9 +247,9 @@
       if (status) status.textContent = error?.message || 'NPC-bytet kunde inte genomföras.';
       return;
     }
+    if (typeof window.bumpRegionalTradeProgress === 'function') window.bumpRegionalTradeProgress(trade.region);
     try {
       await window.refreshSupabasePokemonInventory?.();
-      if (typeof window.bumpRegionalTradeProgress === 'function') window.bumpRegionalTradeProgress(trade.region);
       if (status) status.textContent = `Byte klart! Du lämnade ${offeredName} och fick ${receivedName}.`;
     } catch (syncError) {
       console.error('NPC-bytet gick igenom men lagret kunde inte synkas:', syncError);
