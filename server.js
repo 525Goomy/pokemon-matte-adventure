@@ -47,7 +47,7 @@ app.get('*', (_req, res) => {
       const freshState = (name, role) => ({
         username: name, password: null, score: 0, level: 1, streak: 0, caught: 0,
         qCount: 0, coins: 0, money: 0, playSeconds: 0, mode: 'mixed', subject: String(subject || 'math'),
-        inventory: {}, shinyInventory: {}, adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
+        inventory: {}, shinyInventory: {}, favouritePokemon: [], pokemonTeam: [], captureHistory: [], adventClaims: {}, redeemedCodes: {}, christmasQuestClaims: {},
         holidayMilestones: {}, holidayClaimedYear: null, newYearClaimedYear: null,
         regionalEventProgress: {}, regionalEventClaims: {}, regionalUnlocks: ['kanto'], gradeLevel: String(gradeLevel || 'F'),
         currentRole: role || 'player', wins: 0, losses: 0
@@ -92,6 +92,7 @@ app.get('*', (_req, res) => {
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed'; subject = 'math';
         inventory = {}; shinyInventory = {}; redeemedCodes = {};
+        favouritePokemon = []; pokemonTeam = []; captureHistory = [];
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
@@ -117,6 +118,7 @@ app.get('*', (_req, res) => {
         score = 0; level = 1; streak = 0; caught = 0; qCount = 0;
         coins = 0; money = 0; playSeconds = 0; mode = 'mixed';
         inventory = {}; shinyInventory = {};
+        favouritePokemon = []; pokemonTeam = []; captureHistory = [];
         adventClaims = {};
         christmasQuestClaims = {}; holidayMilestones = {};
         holidayClaimedYear = null; newYearClaimedYear = null;
