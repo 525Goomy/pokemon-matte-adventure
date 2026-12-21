@@ -7,10 +7,10 @@
     { key: 'minecraft', label: 'Minecraft Event', description: 'Utforska, samla poäng och hitta Pokémon med sten- och grotttema.', category: 'Special', pokemon_ids: [74, 95, 76, 299, 476] },
     { key: 'fortnite-battle-royale', label: 'Fortnite: Battle Royale Event', description: 'Hoppa in i arenan, samla Battle Stars, klara uppdrag och lås upp exklusiva Pokémon-belöningar.', category: 'Gaming', rate: 5, currency_name: 'Battle Stars', pokemon_ids: [25, 56, 94, 133, 150, 448, 487], xp_multiplier: 1.25, reward_multiplier: 1.25, community_goal: 5000,
       quests: [
-        { id: 'fortnite-drop-zone', title: 'Drop Zone: fånga 10 Pokémon', action: 'catch', target: 10, reward_pokemon_id: 56, badge: 'Drop Zone' },
-        { id: 'fortnite-victory', title: 'Victory Royale: svara rätt 25 gånger', action: 'correct', target: 25, reward_pokemon_id: 25, badge: 'Victory Royale' },
-        { id: 'fortnite-arena', title: 'Arena: genomför 5 tränarstrider', action: 'battle', target: 5, reward_pokemon_id: 448, badge: 'Arena Champion' },
-        { id: 'fortnite-loot-hunt', title: 'Loot Hunt: hitta 2 shiny-Pokémon', action: 'shiny', target: 2, reward_pokemon_id: 150, badge: 'Legendary Loot' }
+        { id: 'fortnite-drop-zone', title: 'Drop Zone: fånga 10 Pokémon', action: 'catch', target: 10, reward_pokemon_id: 56 },
+        { id: 'fortnite-victory', title: 'Victory Royale: svara rätt 25 gånger', action: 'correct', target: 25, reward_pokemon_id: 25 },
+        { id: 'fortnite-arena', title: 'Arena: genomför 5 tränarstrider', action: 'battle', target: 5, reward_pokemon_id: 448 },
+        { id: 'fortnite-loot-hunt', title: 'Loot Hunt: hitta 2 shiny-Pokémon', action: 'shiny', target: 2, reward_pokemon_id: 150 }
       ],
     },
     { key: 'halloween', label: 'Halloween Event', description: 'Spöktema, kvällsuppdrag och kusliga Pokédex-belöningar.', category: 'Säsong', pokemon_ids: [92, 93, 94, 200, 442] },
@@ -258,7 +258,6 @@
       action,
       target,
       reward_pokemon_id: pokemonId,
-      badge: `${label} ${id}`
     });
     const defaultQuests = [
       makeQuest('catch', 'Fånga 5 eventmöten', 'catch', 5, pokemonIds[0]),
@@ -426,7 +425,7 @@
       item.className = 'event-quest';
       const description = document.createElement('span');
       const rewardName = window.getPokemonName ? window.getPokemonName(quest.reward_pokemon_id) : `Pokémon #${quest.reward_pokemon_id}`;
-      description.textContent = `${quest.title} (${Math.min(actionCount, quest.target)}/${quest.target}) — ${claimed ? '✓ ' : ''}${rewardName}${quest.badge ? ` · Märke: ${quest.badge}` : ''}`;
+      description.textContent = `${quest.title} (${Math.min(actionCount, quest.target)}/${quest.target}) — ${claimed ? '✓ ' : ''}${rewardName}`;
       item.appendChild(description);
       const button = document.createElement('button');
       button.type = 'button';
