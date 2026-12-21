@@ -376,6 +376,8 @@ declare
   v_offered_id text;
   v_received_id text;
   v_event_active boolean := false;
+  v_starts_at timestamptz;
+  v_ends_at timestamptz;
   v_save_data jsonb;
   v_quantity integer;
 begin
@@ -432,10 +434,12 @@ begin
     raise exception 'Du måste låsa upp regionen innan du kan använda dess NPC-byten.';
   end if;
 
-  select active into v_event_active
+  select active, starts_at, ends_at into v_event_active, v_starts_at, v_ends_at
   from public.game_events
   where event_key = v_region_key;
-  if not coalesce(v_event_active, false) then
+  if not coalesce(v_event_active, false)
+     or (v_starts_at is not null and now() < v_starts_at)
+     or (v_ends_at is not null and now() >= v_ends_at) then
     raise exception 'Region-eventet är inte aktivt just nu.';
   end if;
 
