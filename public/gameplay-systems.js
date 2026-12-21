@@ -12,6 +12,36 @@
     { key: 'random-encounter', title: 'Random Encounter', icon: '✨', odds: 'Möt en slumpmässig Pokémon bland 1 025 arter. 1 % chans att den är shiny.' }
   ];
 
+  const REGIONAL_NPC_TRADES = [
+    { key: 'kanto-pidgey-eevee', region: 'kanto', npc: 'Kanto-samlare', offeredId: 16, receivedId: 133 },
+    { key: 'kanto-meowth-growlithe', region: 'kanto', npc: 'Kanto-samlare', offeredId: 52, receivedId: 58 },
+    { key: 'kanto-sandshrew-vulpix', region: 'kanto', npc: 'Kanto-samlare', offeredId: 27, receivedId: 37 },
+    { key: 'johto-hoothoot-togepi', region: 'johto', npc: 'Johto-vägvisare', offeredId: 163, receivedId: 175 },
+    { key: 'johto-mareep-heracross', region: 'johto', npc: 'Johto-vägvisare', offeredId: 179, receivedId: 214 },
+    { key: 'johto-wooper-houndour', region: 'johto', npc: 'Johto-vägvisare', offeredId: 194, receivedId: 228 },
+    { key: 'hoenn-seedot-lotad', region: 'hoenn', npc: 'Hoenn-forskare', offeredId: 273, receivedId: 270 },
+    { key: 'hoenn-surskit-ralts', region: 'hoenn', npc: 'Hoenn-forskare', offeredId: 283, receivedId: 280 },
+    { key: 'hoenn-skitty-duskull', region: 'hoenn', npc: 'Hoenn-forskare', offeredId: 300, receivedId: 355 },
+    { key: 'sinnoh-bidoof-pachirisu', region: 'sinnoh', npc: 'Sinnoh-samlare', offeredId: 399, receivedId: 417 },
+    { key: 'sinnoh-shinx-riolu', region: 'sinnoh', npc: 'Sinnoh-samlare', offeredId: 403, receivedId: 447 },
+    { key: 'sinnoh-buizel-gible', region: 'sinnoh', npc: 'Sinnoh-samlare', offeredId: 418, receivedId: 443 },
+    { key: 'unova-patrat-zorua', region: 'unova', npc: 'Unova-resenär', offeredId: 504, receivedId: 570 },
+    { key: 'unova-pidove-axew', region: 'unova', npc: 'Unova-resenär', offeredId: 519, receivedId: 610 },
+    { key: 'unova-minccino-litwick', region: 'unova', npc: 'Unova-resenär', offeredId: 572, receivedId: 607 },
+    { key: 'kalos-bunnelby-fletchling', region: 'kalos', npc: 'Kalos-tränare', offeredId: 659, receivedId: 661 },
+    { key: 'kalos-scatterbug-honedge', region: 'kalos', npc: 'Kalos-tränare', offeredId: 664, receivedId: 679 },
+    { key: 'kalos-skiddo-goomy', region: 'kalos', npc: 'Kalos-tränare', offeredId: 672, receivedId: 704 },
+    { key: 'alola-grubbin-rockruff', region: 'alola', npc: 'Alola-öbo', offeredId: 736, receivedId: 744 },
+    { key: 'alola-yungoos-mimikyu', region: 'alola', npc: 'Alola-öbo', offeredId: 734, receivedId: 778 },
+    { key: 'alola-mudbray-mareanie', region: 'alola', npc: 'Alola-öbo', offeredId: 749, receivedId: 747 },
+    { key: 'galar-rookidee-yamper', region: 'galar', npc: 'Galar-handlare', offeredId: 821, receivedId: 835 },
+    { key: 'galar-wooloo-dreepy', region: 'galar', npc: 'Galar-handlare', offeredId: 831, receivedId: 885 },
+    { key: 'galar-nickit-applin', region: 'galar', npc: 'Galar-handlare', offeredId: 827, receivedId: 840 },
+    { key: 'paldea-lechonk-pawmi', region: 'paldea', npc: 'Paldea-upptäckare', offeredId: 915, receivedId: 921 },
+    { key: 'paldea-tarountula-charcadet', region: 'paldea', npc: 'Paldea-upptäckare', offeredId: 917, receivedId: 935 },
+    { key: 'paldea-nacli-tinkatink', region: 'paldea', npc: 'Paldea-upptäckare', offeredId: 932, receivedId: 957 }
+  ];
+
   const STORY = [
     {
       title: 'Kapitel 1 – Den försvunna signalen',
@@ -183,6 +213,121 @@
     body.appendChild(choices);
   }
 
+  function ownedRegularPokemon(pokemonId) {
+    const save = window.getPlayerSave?.() || {};
+    return Number(save.inventory?.[pokemonId] || 0) > 0;
+  }
+
+  async function performRegionalNpcTrade(trade) {
+    const database = window.supabaseGameClient;
+    const status = document.getElementById('regionalNpcTradeStatus');
+    if (!database || !userId()) {
+      if (status) status.textContent = 'Logga in för att göra NPC-byten.';
+      return;
+    }
+    if (!window.EVENT_CONFIG?.[trade.region]?.active) {
+      if (status) status.textContent = 'Det här region-eventet är inte aktivt.';
+      return;
+    }
+    const save = window.getPlayerSave?.() || {};
+    if (!(save.regionalUnlocks || ['kanto']).includes(trade.region)) {
+      if (status) status.textContent = 'Lås upp regionen först.';
+      return;
+    }
+    const offeredName = window.getPokemonName ? window.getPokemonName(trade.offeredId) : 'Pokémon #' + trade.offeredId;
+    const receivedName = window.getPokemonName ? window.getPokemonName(trade.receivedId) : 'Pokémon #' + trade.receivedId;
+    if (!ownedRegularPokemon(trade.offeredId)) {
+      if (status) status.textContent = 'Du behöver en vanlig ' + offeredName + ' i ditt lager.';
+      return;
+    }
+    if (!window.confirm(`${trade.npc} erbjuder ${receivedName} i utbyte mot ${offeredName}. Bekräfta exakt detta byte?`)) return;
+    const { data, error } = await database.rpc('perform_region_npc_trade', { p_offer_key: trade.key });
+    if (error || !data?.ok) {
+      console.error('NPC-traden misslyckades:', error || data);
+      if (status) status.textContent = error?.message || 'NPC-bytet kunde inte genomföras.';
+      return;
+    }
+    try {
+      await window.refreshSupabasePokemonInventory?.();
+      if (typeof window.bumpRegionalTradeProgress === 'function') window.bumpRegionalTradeProgress(trade.region);
+      if (status) status.textContent = `Byte klart! Du lämnade ${offeredName} och fick ${receivedName}.`;
+    } catch (syncError) {
+      console.error('NPC-bytet gick igenom men lagret kunde inte synkas:', syncError);
+      if (status) status.textContent = 'Bytet genomfördes, men Pokémonlagret kunde inte uppdateras. Ladda om sidan för att synka.';
+    }
+    renderRegionalNpcTrades();
+  }
+
+  function renderRegionalNpcTrades() {
+    const tradeSection = document.getElementById('onlineTradeSection');
+    if (!tradeSection) return;
+    let panel = document.getElementById('regionalNpcTradePanel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'regionalNpcTradePanel';
+      panel.className = 'trade-card';
+      const filterRow = document.getElementById('regionTradeFilterRow');
+      if (filterRow?.parentNode) filterRow.parentNode.insertBefore(panel, filterRow.nextSibling);
+      else tradeSection.appendChild(panel);
+    }
+    panel.replaceChildren();
+    const heading = document.createElement('h4');
+    heading.textContent = '🤝 NPC-byten i region-event';
+    const intro = document.createElement('p');
+    intro.textContent = 'Varje NPC visar ett bestämt byte. Du ser båda Pokémonen innan du bekräftar.';
+    const status = document.createElement('div');
+    status.id = 'regionalNpcTradeStatus';
+    status.setAttribute('role', 'status');
+    status.className = 'campaign-save-status';
+    const cards = document.createElement('div');
+    const selectedRegion = document.getElementById('regionTradeFilter')?.value || 'all';
+    const save = window.getPlayerSave?.() || {};
+    const unlocked = new Set(save.regionalUnlocks || ['kanto']);
+    const offers = REGIONAL_NPC_TRADES.filter((trade) => selectedRegion === 'all' || trade.region === selectedRegion);
+    const grouped = new Map();
+    offers.forEach((trade) => {
+      if (!grouped.has(trade.region)) grouped.set(trade.region, []);
+      grouped.get(trade.region).push(trade);
+    });
+    grouped.forEach((regionOffers, regionKey) => {
+      const details = document.createElement('details');
+      details.open = selectedRegion === regionKey;
+      const summary = document.createElement('summary');
+      summary.textContent = regionKey.charAt(0).toUpperCase() + regionKey.slice(1) + ' · ' + regionOffers.length + ' NPC-byten';
+      const regionCards = document.createElement('div');
+      regionCards.className = 'game-event-grid';
+      regionOffers.forEach((trade) => {
+        const active = !!window.EVENT_CONFIG?.[trade.region]?.active;
+        const regionUnlocked = unlocked.has(trade.region);
+        const owned = ownedRegularPokemon(trade.offeredId);
+        const card = document.createElement('article');
+        card.className = 'game-event-card';
+        const title = document.createElement('strong');
+        title.textContent = trade.npc;
+        const offer = document.createElement('p');
+        const offeredName = window.getPokemonName ? window.getPokemonName(trade.offeredId) : 'Pokémon #' + trade.offeredId;
+        const receivedName = window.getPokemonName ? window.getPokemonName(trade.receivedId) : 'Pokémon #' + trade.receivedId;
+        offer.textContent = `Du lämnar: ${offeredName} · Du får: ${receivedName}`;
+        const detail = document.createElement('small');
+        detail.textContent = !active ? 'Pausat region-event' : !regionUnlocked ? 'Lås upp regionen först' : !owned ? 'Du saknar Pokémonen som behövs' : 'Tillgängligt';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn blue';
+        button.textContent = 'Bekräfta NPC-byte';
+        button.disabled = !userId() || !active || !regionUnlocked || !owned;
+        button.addEventListener('click', () => { void performRegionalNpcTrade(trade); });
+        card.append(title, offer, detail, button);
+        regionCards.appendChild(card);
+      });
+      details.append(summary, regionCards);
+      cards.appendChild(details);
+    });
+    if (!offers.length) cards.textContent = 'Välj en region för att se NPC-byten.';
+    panel.append(heading, intro, status, cards);
+  }
+
+  window.renderRegionalNpcTrades = renderRegionalNpcTrades;
+
   function renderArcade() {
     const section = makeSection('freeArcadeSection', '🎮 Gratisarkad', 'Spela gratis slumpminispel. Du satsar aldrig dina PokéCoins och kan aldrig förlora dem.');
     let status = section.querySelector('#freeArcadeStatus');
@@ -295,9 +440,14 @@
     renderArcade();
   }
 
+  document.getElementById('regionTradeFilter')?.addEventListener('change', renderRegionalNpcTrades);
+  window.addEventListener('game:events-updated', renderRegionalNpcTrades);
+  window.addEventListener('game:inventory-updated', renderRegionalNpcTrades);
+
   window.addEventListener('game:account-ready', (event) => {
     const cloud = event.detail && event.detail.save ? event.detail.save : null;
     loadExtraState(cloud && cloud.extensions ? cloud.extensions.gameplay : null);
+    renderRegionalNpcTrades();
     void refreshArcade();
   });
 
@@ -310,4 +460,5 @@
 
   renderStory();
   renderArcade();
+  renderRegionalNpcTrades();
 })();
