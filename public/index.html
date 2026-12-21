@@ -2235,6 +2235,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       checkTopThreeReward();
       checkChristmasCollectionSets();
       renderChristmasQuests();
+      window.dispatchEvent(new Event('game:progress-updated'));
       setTimeout(() => makeQuestion(), afkMode ? Math.max(150, Math.round(700 / Math.max(1, Math.min(3, Number(window.__pokemonAfkMultiplier) || 2)))) : 700);
     }
 
