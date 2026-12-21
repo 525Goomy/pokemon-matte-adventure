@@ -747,6 +747,12 @@
           <option value="9">Årskurs 9</option>
           <option value="vuxen">Vuxen</option>
         </select>
+        <label for="difficultyLevel"><strong>Svårighet:</strong></label>
+        <select id="difficultyLevel" aria-label="Välj svårighetsgrad">
+          <option value="easy">Lätt</option>
+          <option value="medium" selected>Medel</option>
+          <option value="hard">Svår</option>
+        </select>
         <label for="subjectSelect"><strong>Ämne:</strong></label>
         <select id="subjectSelect" aria-label="Välj skolämne">
           <option value="math">Matematik</option>
@@ -1589,6 +1595,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     let regionalEventClaims = {};
     let regionalUnlocks = ['kanto'];
     let gradeLevel = 'F';
+    let difficultyLevel = 'medium';
     let currentPokemon = null;
     let answer = null;
     let afkMode = false;
@@ -1770,8 +1777,15 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       return '—';
     }
 
+    function getAvailableMathModes() {
+      const gradeNumber = gradeLevel === 'F' ? 0 : gradeLevel === 'vuxen' ? 10 : Number(gradeLevel);
+      return gradeNumber <= 1 ? ['mixed', '+', '-'] : ['mixed', '+', '-', '×', '÷'];
+    }
+
     function updateModeText() {
       const labels = { mixed: 'Blandat', '+': 'Addition', '-': 'Subtraktion', '×': 'Multiplikation', '÷': 'Division' };
+      const availableModes = getAvailableMathModes();
+      if (!availableModes.includes(mode)) mode = 'mixed';
       const modeButton = $('mode');
       modeButton.disabled = subject !== 'math';
       modeButton.textContent = subject === 'math'
@@ -1820,6 +1834,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventClaims,
         regionalUnlocks,
         gradeLevel,
+        difficultyLevel,
         currentRole,
         wins: 0,
         losses: 0
@@ -1888,7 +1903,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         regionalEventProgress = state.regionalEventProgress || {};
         regionalEventClaims = state.regionalEventClaims || {};
         regionalUnlocks = normalizeRegionalUnlocks(state.regionalUnlocks);
-        gradeLevel = String(state.gradeLevel || 'F');
+        gradeLevel = ['F', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'vuxen'].includes(String(state.gradeLevel))
+          ? String(state.gradeLevel)
+          : 'F';
+        difficultyLevel = ['easy', 'medium', 'hard'].includes(state.difficultyLevel) ? state.difficultyLevel : 'medium';
         updateGradeDifficulty();
         if (currentUser) {
           $('loggedOut').classList.add('hidden');
@@ -1915,23 +1933,33 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
     }
 
     function getDifficultyProfile() {
-      if (gradeLevel === 'vuxen') {
-        return { key: 'impossible', label: 'Omöjlig – vuxen', additionMax: 10000, subtractMin: 100, subtractMax: 10000, multiplyMin: 25, multiplyMax: 99, divideMin: 25, divideMax: 99, quotientMax: 99 };
-      }
-      const gradeNumber = Number(gradeLevel);
-      if (gradeNumber >= 7) {
-        return { key: 'hard', label: 'Svårt – årskurs 7–9', additionMax: 1000, subtractMin: 100, subtractMax: 3000, multiplyMin: 12, multiplyMax: 25, divideMin: 12, divideMax: 30, quotientMax: 30 };
-      }
-      if (gradeNumber >= 4) {
-        return { key: 'medium', label: 'Medium – årskurs 4–6', additionMax: 100, subtractMin: 20, subtractMax: 200, multiplyMin: 2, multiplyMax: 12, divideMin: 2, divideMax: 12, quotientMax: 12 };
-      }
-      return { key: 'easy', label: 'Lätt – F till årskurs 3', additionMax: 20, subtractMin: 8, subtractMax: 40, multiplyMin: 2, multiplyMax: 5, divideMin: 2, divideMax: 5, quotientMax: 12 };
+      const gradeNames = {
+        F: 'Förskoleklass',
+        '1': 'Årskurs 1',
+        '2': 'Årskurs 2',
+        '3': 'Årskurs 3',
+        '4': 'Årskurs 4',
+        '5': 'Årskurs 5',
+        '6': 'Årskurs 6',
+        '7': 'Årskurs 7',
+        '8': 'Årskurs 8',
+        '9': 'Årskurs 9',
+        vuxen: 'Vuxen'
+      };
+      const difficultyNames = { easy: 'Lätt', medium: 'Medel', hard: 'Svår' };
+      const key = ['easy', 'medium', 'hard'].includes(difficultyLevel) ? difficultyLevel : 'medium';
+      return {
+        key,
+        label: `${gradeNames[gradeLevel] || 'Förskoleklass'} · ${difficultyNames[key]}`
+      };
     }
 
     function updateGradeDifficulty() {
       const profile = getDifficultyProfile();
       const select = $('gradeLevel');
+      const difficultySelect = $('difficultyLevel');
       if (select) select.value = gradeLevel;
+      if (difficultySelect) difficultySelect.value = difficultyLevel;
       ['difficultySummary', 'difficultyBadge'].forEach((id) => {
         const badge = $(id);
         if (!badge) return;
@@ -1985,6 +2013,240 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       ]
     };
 
+    function formatMathValue(value) {
+      const rounded = Math.round(Number(value) * 100) / 100;
+      if (Number.isInteger(rounded)) return String(rounded);
+      return rounded.toFixed(2).replace(/0+$/, '').replace(/\\.$/, '').replace('.', ',');
+    }
+
+    function makeNumericQuestion(questionText, result) {
+      const rounded = Math.round(Number(result) * 100) / 100;
+      const correct = formatMathValue(rounded);
+      const step = Number.isInteger(rounded) ? 1 : 0.1;
+      const wrongValues = [
+        rounded + step,
+        rounded - step,
+        rounded + step * 2,
+        rounded - step * 2,
+        rounded + step * 3,
+        rounded - step * 3
+      ];
+      const options = new Set([correct]);
+      for (const value of wrongValues) {
+        if (options.size >= 4) break;
+        options.add(formatMathValue(value));
+      }
+      let extra = 4;
+      while (options.size < 4) {
+        options.add(formatMathValue(rounded + step * extra));
+        extra += 1;
+      }
+      return { qText: questionText, correct, choices: shuffle([...options]) };
+    }
+
+    function makeArithmeticQuestion(grade, operation, scale) {
+      const factor = scale;
+      let a;
+      let b;
+      let result;
+      let labelOperation = operation;
+
+      if (grade <= 1) {
+        const max = grade === 0
+          ? (difficultyLevel === 'easy' ? 5 : difficultyLevel === 'medium' ? 10 : 20)
+          : (difficultyLevel === 'easy' ? 10 : difficultyLevel === 'medium' ? 20 : 50);
+        if (operation === '+') {
+          a = rand(0, max);
+          b = rand(0, max);
+          result = a + b;
+        } else {
+          a = rand(0, max);
+          b = rand(0, a);
+          result = a - b;
+        }
+      } else if (grade === 2) {
+        if (operation === '+' || operation === '-') {
+          const max = difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 200;
+          a = rand(10, max);
+          b = rand(1, max);
+          if (operation === '-' && b > a) [a, b] = [b, a];
+          result = operation === '+' ? a + b : a - b;
+        } else {
+          const tables = difficultyLevel === 'hard' ? [2, 5, 10, 3, 4] : [2, 5, 10];
+          if (operation === '×') {
+            a = tables[rand(0, tables.length - 1)];
+            b = rand(1, difficultyLevel === 'hard' ? 12 : 10);
+            result = a * b;
+          } else {
+            b = tables[rand(0, tables.length - 1)];
+            result = rand(1, difficultyLevel === 'hard' ? 12 : 10);
+            a = b * result;
+          }
+        }
+      } else if (grade <= 4) {
+        const max = grade === 3
+          ? (difficultyLevel === 'easy' ? 100 : difficultyLevel === 'medium' ? 500 : 1000)
+          : (difficultyLevel === 'easy' ? 1000 : difficultyLevel === 'medium' ? 5000 : 10000);
+        if (operation === '+') {
+          a = rand(10, max);
+          b = rand(10, max);
+          result = a + b;
+        } else if (operation === '-') {
+          a = rand(10, max);
+          b = rand(1, a);
+          result = a - b;
+        } else if (operation === '×') {
+          a = rand(2, difficultyLevel === 'hard' ? 20 : 12);
+          b = rand(2, difficultyLevel === 'hard' ? 20 : 12);
+          result = a * b;
+        } else {
+          b = rand(2, difficultyLevel === 'hard' ? 20 : 12);
+          result = rand(2, difficultyLevel === 'hard' ? 20 : 12);
+          a = b * result;
+        }
+      } else if (grade <= 6 && (operation === '+' || operation === '-')) {
+        const maxTenths = grade === 5
+          ? (difficultyLevel === 'easy' ? 100 : difficultyLevel === 'medium' ? 250 : 500)
+          : (difficultyLevel === 'easy' ? 250 : difficultyLevel === 'medium' ? 1000 : 2000);
+        a = rand(10, maxTenths) / 10;
+        b = rand(1, maxTenths) / 10;
+        if (operation === '-' && b > a) [a, b] = [b, a];
+        result = operation === '+' ? a + b : a - b;
+      } else {
+        const max = grade <= 6
+          ? (difficultyLevel === 'easy' ? 12 : difficultyLevel === 'medium' ? 20 : 30)
+          : grade <= 8
+            ? (difficultyLevel === 'easy' ? 20 : difficultyLevel === 'medium' ? 50 : 100)
+            : (difficultyLevel === 'easy' ? 50 : difficultyLevel === 'medium' ? 100 : 500);
+        if (operation === '+') {
+          a = rand(-max, max);
+          b = rand(-max, max);
+          result = a + b;
+        } else if (operation === '-') {
+          a = rand(-max, max);
+          b = rand(-max, max);
+          result = a - b;
+        } else if (operation === '×') {
+          a = rand(-Math.min(max, 12), Math.min(max, 12));
+          b = rand(-Math.min(max, 12), Math.min(max, 12));
+          result = a * b;
+        } else {
+          b = rand(2, Math.min(max, 12));
+          result = rand(-Math.min(max, 12), Math.min(max, 12));
+          a = b * result;
+        }
+      }
+
+      return makeNumericQuestion(`${a} ${labelOperation} ${b} = ?`, result);
+    }
+
+    function makeAdvancedGradeQuestion(grade) {
+      const hard = difficultyLevel === 'hard';
+      const easy = difficultyLevel === 'easy';
+      if (grade === 5) {
+        const topic = rand(1, 3);
+        if (topic === 1) {
+          const percent = hard ? [10, 15, 20, 25, 50][rand(0, 4)] : [10, 25, 50][rand(0, 2)];
+          const amount = rand(4, hard ? 40 : 20) * 10;
+          return makeNumericQuestion(`Vad är ${percent}% av ${amount}?`, amount * percent / 100);
+        }
+        if (topic === 2) {
+          const width = rand(2, hard ? 18 : 12);
+          const height = rand(2, hard ? 18 : 12);
+          return makeNumericQuestion(`En rektangel är ${width} cm lång och ${height} cm bred. Vad är arean?`, width * height);
+        }
+        const denominator = [2, 4, 5][rand(0, 2)];
+        const multiplier = denominator === 2 ? 2 : denominator === 4 ? 4 : 5;
+        const amount = rand(2, hard ? 20 : 12) * multiplier;
+        return makeNumericQuestion(`Vad är 1/${denominator} av ${amount}?`, amount / denominator);
+      }
+      if (grade === 6) {
+        const topic = rand(1, 3);
+        if (topic === 1) {
+          const percent = hard ? [5, 10, 15, 20, 25, 40, 50][rand(0, 6)] : [10, 20, 25, 50][rand(0, 3)];
+          const amount = rand(4, hard ? 50 : 30) * 10;
+          return makeNumericQuestion(`Vad är ${percent}% av ${amount}?`, amount * percent / 100);
+        }
+        if (topic === 2) {
+          const a = rand(2, hard ? 40 : 20);
+          const b = rand(2, hard ? 40 : 20);
+          return makeNumericQuestion(`${a} + (-${b}) = ?`, a - b);
+        }
+        const batches = rand(2, hard ? 12 : 8);
+        const each = rand(2, hard ? 15 : 10);
+        return makeNumericQuestion(`Ett recept behöver ${each} dl mjöl till en sats. Hur mycket behövs till ${batches} satser?`, each * batches);
+      }
+      if (grade === 7) {
+        const topic = rand(1, 3);
+        if (topic === 1) {
+          const multiplier = hard ? rand(3, 8) : rand(2, 5);
+          const solution = rand(2, hard ? 15 : 10);
+          const add = rand(2, hard ? 30 : 15);
+          return makeNumericQuestion(`${multiplier}x + ${add} = ${multiplier * solution + add}. Vad är x?`, solution);
+        }
+        if (topic === 2) {
+          const percent = hard ? [12, 15, 20, 25, 40][rand(0, 4)] : [10, 20, 25, 50][rand(0, 3)];
+          const amount = rand(4, 30) * 10;
+          return makeNumericQuestion(`Vad är ${percent}% av ${amount}?`, amount * percent / 100);
+        }
+        const a = rand(2, hard ? 50 : 20);
+        const b = rand(2, hard ? 50 : 20);
+        return makeNumericQuestion(`Vilket tal ska stå i x om x - ${a} = ${b}?`, a + b);
+      }
+      if (grade === 8) {
+        const topic = rand(1, 3);
+        if (topic === 1) {
+          const multiplier = hard ? rand(3, 8) : rand(2, 5);
+          const inside = rand(2, hard ? 12 : 8);
+          const add = rand(1, hard ? 8 : 5);
+          return makeNumericQuestion(`${multiplier}(x + ${add}) = ${multiplier * (inside + add)}. Vad är x?`, inside);
+        }
+        if (topic === 2) {
+          const triples = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17]];
+          const triple = triples[rand(0, hard ? 3 : 2)];
+          return makeNumericQuestion(`En rätvinklig triangel har kateterna ${triple[0]} cm och ${triple[1]} cm. Hur lång är hypotenusan?`, triple[2]);
+        }
+        const price = rand(5, hard ? 50 : 30) * 10;
+        const percent = hard ? [12, 15, 20, 25][rand(0, 3)] : [10, 20, 25][rand(0, 2)];
+        return makeNumericQuestion(`En vara kostar ${price} kr och får ${percent}% rabatt. Hur många kronor är rabatten?`, price * percent / 100);
+      }
+      const topic = rand(1, 4);
+      if (topic === 1) {
+        const multiplier = hard ? rand(3, 9) : rand(2, 6);
+        const solution = rand(2, hard ? 20 : 12);
+        const subtract = rand(2, hard ? 30 : 15);
+        return makeNumericQuestion(`${multiplier}x - ${subtract} = ${multiplier * solution - subtract}. Vad är x?`, solution);
+      }
+      if (topic === 2) {
+        const a = rand(2, hard ? 8 : 5);
+        const b = rand(1, hard ? 15 : 8);
+        const x = rand(2, hard ? 10 : 6);
+        return makeNumericQuestion(`Funktionen f(x) = ${a}x + ${b}. Vad är f(${x})?`, a * x + b);
+      }
+      if (topic === 3) {
+        const triples = [[3, 4, 5], [5, 12, 13], [7, 24, 25], [8, 15, 17], [9, 12, 15]];
+        const triple = triples[rand(0, hard ? 4 : 2)];
+        return makeNumericQuestion(`En rätvinklig triangel har kateterna ${triple[0]} cm och ${triple[1]} cm. Hur lång är hypotenusan?`, triple[2]);
+      }
+      const percent = hard ? [5, 12, 15, 20, 25][rand(0, 4)] : [10, 20, 25][rand(0, 2)];
+      const original = rand(4, 30) * 10;
+      return makeNumericQuestion(`En vara kostar ${original} kr och får ${percent}% rabatt. Vad blir det nya priset?`, original * (100 - percent) / 100);
+    }
+
+    function makeGradeMathQuestion() {
+      const grade = gradeLevel === 'F' ? 0 : gradeLevel === 'vuxen' ? 10 : Number(gradeLevel);
+      const scale = difficultyLevel === 'easy' ? 0.75 : difficultyLevel === 'hard' ? 1.4 : 1;
+      const availableModes = getAvailableMathModes();
+      if (!availableModes.includes(mode)) mode = 'mixed';
+      if (mode === 'mixed' && grade >= 5 && grade <= 9 && Math.random() < (difficultyLevel === 'easy' ? 0.5 : 0.65)) {
+        return makeAdvancedGradeQuestion(Math.min(grade, 9));
+      }
+      const operation = mode === 'mixed'
+        ? availableModes[rand(1, availableModes.length - 1)]
+        : mode;
+      return makeArithmeticQuestion(grade, operation, scale);
+    }
+
     function makeQuestion() {
       if (afkAnswerTimer !== null) {
         clearTimeout(afkAnswerTimer);
@@ -1998,33 +2260,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         correct = selected[1];
         choices = shuffle([correct, ...selected[2]]);
       } else {
-        const ops = mode === 'mixed' ? ['+', '-', '×', '÷'] : [mode];
-        const op = ops[rand(0, ops.length - 1)];
-        const profile = getDifficultyProfile();
-        let a, b, res;
-
-        if (op === '+') {
-          a = rand(1, profile.additionMax);
-          b = rand(1, profile.additionMax);
-          res = a + b;
-        } else if (op === '-') {
-          a = rand(profile.subtractMin + 1, profile.subtractMax);
-          b = rand(1, a - 1);
-          res = a - b;
-        } else if (op === '×') {
-          a = rand(profile.multiplyMin, profile.multiplyMax);
-          b = rand(profile.multiplyMin, profile.multiplyMax);
-          res = a * b;
-        } else {
-          b = rand(profile.divideMin, profile.divideMax);
-          res = rand(2, profile.quotientMax);
-          a = b * res;
-        }
-
-        qText = `${a} ${op} ${b} = ?`;
-        const opts = [String(res), String(res + 1), String(Math.max(0, res - 1)), String(res + 2)];
-        choices = shuffle(opts);
-        correct = String(res);
+        const generated = makeGradeMathQuestion();
+        qText = generated.qText;
+        choices = generated.choices;
+        correct = generated.correct;
       }
 
       answer = correct;
@@ -3421,9 +3660,20 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       });
       $('gradeLevel').addEventListener('change', () => {
         gradeLevel = $('gradeLevel').value;
+        if (!getAvailableMathModes().includes(mode)) mode = 'mixed';
+        updateGradeDifficulty();
+        updateModeText();
+        saveProgress();
+        pushEvent(`Klass ändrad till ${getDifficultyProfile().label}.`, 'info');
+        makeQuestion();
+      });
+      $('difficultyLevel').addEventListener('change', () => {
+        difficultyLevel = ['easy', 'medium', 'hard'].includes($('difficultyLevel').value)
+          ? $('difficultyLevel').value
+          : 'medium';
         updateGradeDifficulty();
         saveProgress();
-        pushEvent(`Svårighetsnivå ändrad till ${getDifficultyProfile().label}.`, 'info');
+        pushEvent(`Svårighetsgrad ändrad till ${getDifficultyProfile().label}.`, 'info');
         makeQuestion();
       });
       $('subjectSelect').addEventListener('change', () => {
@@ -3450,7 +3700,7 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
       $('restart').addEventListener('click', makeQuestion);
       $('mode').addEventListener('click', () => {
         if (subject !== 'math') return;
-        const order = ['mixed', '+', '-', '×', '÷'];
+        const order = getAvailableMathModes();
         const index = order.indexOf(mode);
         mode = order[(index + 1) % order.length];
         updateModeText();
