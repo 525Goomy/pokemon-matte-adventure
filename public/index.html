@@ -2742,6 +2742,10 @@ EVENTSTATUS: QUAHOG ÄR UNDER ATTACK!`,
         inventory[targetId] = (inventory[targetId] || 0) + 1;
         pushEvent(`Du tradeade bort ${getPokemonMeta(id).n} och fick ${randomMon.n}.`, 'info');
       }
+      const completedTradeRegion = REGION_EVENTS.find((region) => Number(id) >= region.min && Number(id) <= region.max);
+      if (completedTradeRegion && typeof window.bumpRegionalTradeProgress === 'function') {
+        window.bumpRegionalTradeProgress(completedTradeRegion.key);
+      }
       renderDex();
       renderInventory();
       renderTradeOptions();
